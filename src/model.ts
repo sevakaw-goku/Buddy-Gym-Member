@@ -1,8 +1,17 @@
+import {
+  inferDiscipline,
+  isDiscipline,
+  trainingDiscipline,
+  type Discipline,
+} from './disciplines.ts';
+import { isBeltColor, type BjjBelt } from './belts.ts';
 export type Member = {
   id: string;
   name: string;
   email: string;
   joined: string;
+  bjjBelt?: BjjBelt | null;
+  beltHistory?: BjjBelt[];
   revision: number;
 };
 export type Trainer = {
@@ -19,6 +28,7 @@ export type Trainer = {
 export type Training = {
   id: string;
   day: number;
+  discipline?: Discipline;
   name: string;
   start: string;
   end: string;
@@ -32,6 +42,7 @@ export type Attendance = {
   date: string;
   memberIds: string[];
   trainingName: string;
+  discipline?: Discipline;
   start: string;
   end: string;
   revision: number;
@@ -114,6 +125,7 @@ export function initialTrainings(): Training[] {
     name,
     active: true,
     trainerIds: [],
+    discipline: inferDiscipline(name)!,
     revision: 0,
   }));
 }
@@ -147,6 +159,11 @@ export function attendanceDraft(
     trainingId: training.id,
     date,
     memberIds: [...new Set(memberIds)].sort(),
+    ...(!previous && trainingDiscipline(training)
+      ? { discipline: trainingDiscipline(training)! }
+      : previous?.discipline
+        ? { discipline: previous.discipline }
+        : {}),
     trainingName: previous?.trainingName ?? training.name,
     start: previous?.start ?? training.start,
     end: previous?.end ?? training.end,
@@ -172,7 +189,20 @@ export function validate(collection: Collection, entity: Entity) {
   let ok = false;
   if (collection === 'members') {
     const e = entity as Member;
-    ok = text(e.name, 100) && text(e.email, 200, false) && validDate(e.joined);
+    const validBelt = (belt: BjjBelt) =>
+      belt &&
+      isBeltColor(belt.color) &&
+      validDate(belt.since) &&
+      belt.since <= localDate();
+    ok =
+      text(e.name, 100) &&
+      text(e.email, 200, false) &&
+      validDate(e.joined) &&
+      (e.bjjBelt == null || Boolean(validBelt(e.bjjBelt))) &&
+      (e.beltHistory === undefined ||
+        (Array.isArray(e.beltHistory) &&
+          e.beltHistory.length <= 1000 &&
+          e.beltHistory.every(validBelt)));
   }
   if (collection === 'trainers') {
     const e = entity as Trainer;
@@ -195,7 +225,8 @@ export function validate(collection: Collection, entity: Entity) {
       time(e.end) &&
       e.start < e.end &&
       typeof e.active === 'boolean' &&
-      ids(e.trainerIds, 30);
+      ids(e.trainerIds, 30) &&
+      (e.discipline === undefined || isDiscipline(e.discipline));
   }
   if (collection === 'attendance') {
     const e = entity as Attendance;
@@ -206,7 +237,8 @@ export function validate(collection: Collection, entity: Entity) {
       text(e.trainingName, 100) &&
       time(e.start) &&
       time(e.end) &&
-      e.start < e.end;
+      e.start < e.end &&
+      (e.discipline === undefined || isDiscipline(e.discipline));
   }
   if (collection === 'incidents') {
     const e = entity as Incident;

@@ -5,9 +5,16 @@ async function nav(page: Page, name: string) {
     .isVisible();
   if (mobile) await page.getByRole('button', { name: 'Menü öffnen' }).click();
   await page
-    .getByRole('navigation')
+    .getByRole('navigation', { name: 'Hauptnavigation' })
     .getByRole('button', { name, exact: true })
     .click();
+}
+async function selectTraining(page: Page, id: string) {
+  if (
+    !(await page.getByLabel('Training auswählen', { exact: true }).isVisible())
+  )
+    await page.locator('summary[aria-label="Training wechseln"]').click();
+  await page.getByLabel('Training auswählen', { exact: true }).selectOption(id);
 }
 async function member(page: Page, name: string) {
   await nav(page, 'Teilnehmer');
@@ -123,9 +130,7 @@ test('central participants, separate parallel attendance, history edit after tra
   await member(page, 'Test Bob');
   await nav(page, 'Anwesenheit');
   await page.getByLabel('Trainingsdatum').fill('2026-10-27');
-  await page
-    .getByLabel('Training auswählen', { exact: true })
-    .selectOption('weekly-03');
+  await selectTraining(page, 'weekly-03');
   await page.getByLabel('Teilnehmer suchen').fill('Alice');
   await page
     .getByRole('button', { name: 'Suchergebnisse auswählen (1)', exact: true })
@@ -136,9 +141,7 @@ test('central participants, separate parallel attendance, history edit after tra
   await expect(
     page.getByText('Gespeicherte Anwesenheit', { exact: true }),
   ).toBeVisible();
-  await page
-    .getByLabel('Training auswählen', { exact: true })
-    .selectOption('weekly-04');
+  await selectTraining(page, 'weekly-04');
   await expect(page.locator('.attendance-check input:checked')).toHaveCount(0);
   await page.getByLabel('Teilnehmer suchen').fill('Bob');
   await page.locator('.attendance-check input').check();

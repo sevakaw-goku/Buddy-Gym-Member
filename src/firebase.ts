@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   connectAuthEmulator,
   getAuth,
-  inMemoryPersistence,
+  browserLocalPersistence,
   setPersistence,
 } from 'firebase/auth';
 import {
@@ -32,9 +32,9 @@ if (
   auth
 )
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-// No persistent personal data or credentials on shared trainer devices.
+// Keep this device signed in until explicit logout; Firestore data still uses a memory-only cache.
 export const authReady = auth
-  ? setPersistence(auth, inMemoryPersistence)
+  ? setPersistence(auth, browserLocalPersistence)
   : Promise.resolve();
 export const db = app
   ? initializeFirestore(app, { localCache: memoryLocalCache() })
@@ -46,5 +46,5 @@ if (
   env.VITE_USE_FIREBASE_EMULATORS === 'true' &&
   config.projectId === 'demo-buddy-gym'
 ) {
-  if (db) connectFirestoreEmulator(db, '127.0.0.1', 8085);
+  if (db) connectFirestoreEmulator(db, '127.0.0.1', 8185);
 }
