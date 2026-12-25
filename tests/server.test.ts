@@ -12,7 +12,7 @@ import {
 } from '../server/invitations.ts';
 import { invitationHandler, type Response } from '../server/http.ts';
 if (
-  process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8085' ||
+  process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8185' ||
   process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099'
 )
   throw new Error(

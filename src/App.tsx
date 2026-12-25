@@ -27,9 +27,27 @@ import {
   Search,
   ShieldAlert,
   TrendingUp,
+  Trophy,
   Users,
   X,
 } from 'lucide-react';
+import { TrainingRanking } from './components/TrainingRanking';
+import { CategoryFilter } from './components/CategoryFilter';
+import { MemberDirectory } from './components/MemberDirectory';
+import {
+  MemberStatistics,
+  MemberStatisticsList,
+} from './components/MemberStatistics';
+import { BeltBadge } from './components/BeltBadge';
+import { beltOptions, beltHistoryAfter, type BeltColor } from './belts';
+import {
+  disciplines,
+  trainingDiscipline,
+  attendanceDiscipline,
+  disciplineLabel,
+  type Discipline,
+} from './disciplines';
+import { memberSearch } from './statistics';
 import { TrainerPanel, InviteForm } from './invitations/TrainerPanel';
 import { auth, authReady, configured, configurationError } from './firebase';
 import {
@@ -68,6 +86,7 @@ type Page =
   | 'Anwesenheit'
   | 'Trainer'
   | 'Statistiken'
+  | 'Rangliste'
   | 'Vorfälle'
   | 'Alte Browserdaten';
 type Edit = {
@@ -81,6 +100,7 @@ const nav = [
   { name: 'Anwesenheit', icon: ClipboardCheck },
   { name: 'Trainer', icon: Users },
   { name: 'Statistiken', icon: TrendingUp },
+  { name: 'Rangliste', icon: Trophy },
   { name: 'Vorfälle', icon: ShieldAlert },
 ] as const;
 const formatDate = (date: string) =>
@@ -452,8 +472,11 @@ function Workspace({
     [busy, setBusy] = useState(false);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [invite, setInvite] = useState<{ trainer?: Trainer } | null>(null);
-  const canManageTraining = (t: Training) =>
-    admin || t.trainerIds.includes(access.trainerId);
+  const [disciplineFilter, setDisciplineFilter] = useState<Discipline | 'all'>(
+    'all',
+  );
+  const [detailMemberId, setDetailMemberId] = useState<string | null>(null);
+  const canManageTraining = (_t: Training) => admin;
   const [date, setDate] = useState(localDate()),
     [trainingId, setTrainingId] = useState(''),
     [selection, setSelection] = useState<string[]>([]),
@@ -507,11 +530,13 @@ function Workspace({
     setPage(next);
     setMenu(false);
     setSearch('');
+    setDisciplineFilter('all');
     setError('');
   }
   function choose(id: string, day: string) {
     if (!canLeave()) return;
     setDirty(false);
+    setDisciplineFilter('all');
     setTrainingId(id);
     setDate(day);
     setPage('Anwesenheit');
@@ -539,10 +564,6 @@ function Workspace({
   }
   async function saveAttendance() {
     if (!training && !saved) return;
-    if (!admin && (!training || !canManageTraining(training))) {
-      setError('Nur zugewiesene Trainer dürfen diese Anwesenheit bearbeiten.');
-      return;
-    }
     await action(async () => {
       const source = training ?? {
         id: saved!.trainingId,
@@ -557,13 +578,12 @@ function Workspace({
       const record = attendanceDraft(source, date, selection, baseline);
       await save('attendance', record);
       setDirty(false);
-    }, 'Anwesenheit für dieses Training gespeichert.');
+    }, '');
   }
-  const filtered = data.members
-    .filter((m) =>
-      `${m.name} ${m.email}`.toLowerCase().includes(search.toLowerCase()),
-    )
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const filtered = memberSearch(data.members, search);
+  const matchesDiscipline = (t: Training) =>
+    disciplineFilter === 'all' || trainingDiscipline(t) === disciplineFilter;
+  const detailMember = data.members.find((m) => m.id === detailMemberId);
   const todayCount = data.attendance
     .filter((a) => a.date === today)
     .reduce((sum, a) => sum + a.memberIds.length, 0);
@@ -572,43 +592,34 @@ function Workspace({
     0,
   );
   const openIncidents = data.incidents.filter((i) => !i.resolved).length;
-  function memberRows(members: Member[], attendance = false) {
-    return members.map((m, i) => (
-      <div className="member-row" key={m.id}>
-        <span className={`avatar color-${i % 4}`}>{initials(m.name)}</span>
-        <div className="member-name">
-          <strong>{m.name}</strong>
-          <span>{m.email || 'Keine E-Mail hinterlegt'}</span>
-        </div>
-        {attendance ? (
-          <label className="attendance-check">
-            <input
-              type="checkbox"
-              checked={selection.includes(m.id)}
-              disabled={
-                busy || (!admin && (!training || !canManageTraining(training)))
-              }
-              onChange={() => {
-                setSelection((ids) =>
-                  ids.includes(m.id)
-                    ? ids.filter((id) => id !== m.id)
-                    : [...ids, m.id],
-                );
-                setDirty(true);
-              }}
-            />
-            <span>Anwesend</span>
-          </label>
-        ) : (
-          <button
-            className="text-button"
-            onClick={() => setEdit({ kind: 'members', entity: m })}
-          >
-            Bearbeiten <ChevronRight size={15} />
-          </button>
-        )}
-      </div>
-    ));
+  function directory(attendance = false) {
+    return (
+      <MemberDirectory
+        data={data}
+        search={search}
+        onSearch={setSearch}
+        onOpen={(m) => setDetailMemberId(m.id)}
+        onEdit={(m) => setEdit({ kind: 'members', entity: m })}
+        attendance={attendance}
+        selected={selection}
+        onToggle={(id) => {
+          setSelection((ids) =>
+            ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id],
+          );
+          setDirty(true);
+        }}
+        busy={busy}
+        today={today}
+        scope="all"
+      />
+    );
+  }
+  function changeDiscipline(value: Discipline | 'all') {
+    if (!canLeave()) return;
+    setDisciplineFilter(value);
+    setDirty(false);
+    if (training && value !== 'all' && trainingDiscipline(training) !== value)
+      setTrainingId('');
   }
   const activeTrainings = data.trainings
     .filter((t) => t.active)
@@ -636,6 +647,8 @@ function Workspace({
       'Training und Datum wählen, Teilnehmer markieren und speichern.',
     Trainer: 'Trainer, Rollen und Trainingszuordnungen verwalten.',
     Statistiken: 'Auswertung der tatsächlich gespeicherten Trainingseinheiten.',
+    Rangliste:
+      'Trainings vergleichen – overall, nach Sportart oder in Kombination.',
     Vorfälle: 'Vorfälle dokumentieren und gemeinsam bearbeiten.',
     'Alte Browserdaten':
       'Alte Einträge bleiben erhalten. Übernimm nur selbst erfasste Testdaten.',
@@ -720,10 +733,15 @@ function Workspace({
             {configured
               ? 'Gemeinsamer Testbetrieb mit Firebase.'
               : 'Lokaler Testmodus – keine Synchronisierung zwischen Geräten.'}{' '}
-            Bis zur abgeschlossenen Anmelde- und Sicherheitsprüfung
-            ausschliesslich Testdaten verwenden.
+            Testbetrieb · nur Testdaten.
           </div>
-          <div className="page-heading">
+          <div
+            className={
+              page === 'Anwesenheit' && trainingId
+                ? 'page-heading compact'
+                : 'page-heading'
+            }
+          >
             <div>
               <div className="eyebrow">LET’S MAKE IT COUNT</div>
               <h1>{page === 'Übersicht' ? 'Alles im Blick.' : page}</h1>
@@ -732,6 +750,7 @@ function Workspace({
             {[
               'Übersicht',
               'Teilnehmer',
+              'Anwesenheit',
               'Trainingsplan',
               'Trainer',
               'Vorfälle',
@@ -889,7 +908,8 @@ function Workspace({
                         <CalendarDays size={20} />
                         <span>
                           <strong>
-                            {t.start}–{t.end} · {t.name}
+                            {t.start}–{t.end} · {t.name} ·{' '}
+                            {disciplineLabel(trainingDiscipline(t))}
                           </strong>
                           <small>{trainerNames(t.trainerIds)}</small>
                         </span>
@@ -924,121 +944,130 @@ function Workspace({
             </>
           )}
           {page === 'Trainingsplan' && (
-            <div className="week-grid">
-              {days.map((day, index) => (
-                <section className="panel day-panel" key={day}>
-                  <div className="panel-heading">
-                    <h2>{day}</h2>
-                    <span className="count">
-                      {
-                        data.trainings.filter(
-                          (t) => t.day === index && t.active,
-                        ).length
-                      }{' '}
-                      aktiv
-                    </span>
-                  </div>
-                  {data.trainings
-                    .filter((t) => t.day === index)
-                    .sort(
-                      (a, b) =>
-                        a.start.localeCompare(b.start) ||
-                        a.name.localeCompare(b.name),
-                    )
-                    .map((t) => (
-                      <article
-                        className={`training-card ${t.active ? '' : 'inactive'}`}
-                        key={t.id}
-                      >
-                        <button
-                          className="training-open"
-                          onClick={() => choose(t.id, nextDate(t.day))}
+            <div>
+              <CategoryFilter
+                value={disciplineFilter}
+                onChange={changeDiscipline}
+              />
+              <div className="week-grid">
+                {days.map((day, index) => (
+                  <section className="panel day-panel" key={day}>
+                    <div className="panel-heading">
+                      <h2>{day}</h2>
+                      <span className="count">
+                        {
+                          data.trainings.filter(
+                            (t) => t.day === index && t.active,
+                          ).length
+                        }{' '}
+                        aktiv
+                      </span>
+                    </div>
+                    {data.trainings
+                      .filter((t) => t.day === index && matchesDiscipline(t))
+                      .sort(
+                        (a, b) =>
+                          a.start.localeCompare(b.start) ||
+                          a.name.localeCompare(b.name),
+                      )
+                      .map((t) => (
+                        <article
+                          className={`training-card ${t.active ? '' : 'inactive'}`}
+                          key={t.id}
                         >
-                          <span className="training-time">
-                            {t.start}–{t.end}
-                          </span>
-                          <strong>{t.name}</strong>
-                          <small>{trainerNames(t.trainerIds)}</small>
-                          <span className="text-button">
-                            {t.active
-                              ? 'Training öffnen'
-                              : 'Inaktiv · Verlauf öffnen'}{' '}
-                            <ChevronRight size={14} />
-                          </span>
-                        </button>
-                        {canManageTraining(t) && (
-                          <div className="row-actions">
-                            <button
-                              className="text-button"
-                              onClick={() =>
-                                setEdit({ kind: 'trainings', entity: t })
-                              }
-                            >
-                              Bearbeiten
-                            </button>
-                            <button
-                              className="text-button"
-                              disabled={busy}
-                              onClick={() =>
-                                void action(() =>
-                                  save('trainings', {
-                                    ...t,
-                                    active: !t.active,
-                                  }),
-                                )
-                              }
-                            >
-                              {t.active ? 'Deaktivieren' : 'Aktivieren'}
-                            </button>
-                            {admin && (
+                          <button
+                            className="training-open"
+                            onClick={() => choose(t.id, nextDate(t.day))}
+                          >
+                            <span className="training-time">
+                              {t.start}–{t.end}
+                            </span>
+                            <span className="discipline-tag">
+                              {disciplineLabel(trainingDiscipline(t))}
+                            </span>
+                            <strong>{t.name}</strong>
+                            <small>{trainerNames(t.trainerIds)}</small>
+                            <span className="text-button">
+                              {t.active
+                                ? 'Training öffnen'
+                                : 'Inaktiv · Verlauf öffnen'}{' '}
+                              <ChevronRight size={14} />
+                            </span>
+                          </button>
+                          {canManageTraining(t) && (
+                            <div className="row-actions">
                               <button
-                                className="text-button danger"
-                                disabled={busy}
-                                onClick={() => {
-                                  if (
-                                    window.confirm(
-                                      `«${t.name}» löschen? Erfasste Anwesenheiten bleiben im Verlauf erhalten.`,
-                                    )
-                                  )
-                                    void action(async () => {
-                                      if (configured) await deleteTraining(t);
-                                      else {
-                                        const current = readLocal();
-                                        if (
-                                          current.trainings.find(
-                                            (v) => v.id === t.id,
-                                          )?.revision !== t.revision
-                                        )
-                                          throw new Error(
-                                            'Eintrag wurde geändert. Bitte erneut öffnen.',
-                                          );
-                                        const next = {
-                                          ...current,
-                                          trainings: current.trainings.filter(
-                                            (v) => v.id !== t.id,
-                                          ),
-                                        };
-                                        localStorage.setItem(
-                                          localKey,
-                                          JSON.stringify(next),
-                                        );
-                                        setData(next);
-                                      }
-                                    });
-                                }}
+                                className="text-button"
+                                onClick={() =>
+                                  setEdit({ kind: 'trainings', entity: t })
+                                }
                               >
-                                Löschen
+                                Bearbeiten
                               </button>
-                            )}
-                          </div>
-                        )}
-                      </article>
-                    ))}
-                  {!data.trainings.some((t) => t.day === index) && (
-                    <div className="empty">Keine Einheiten.</div>
-                  )}
-                </section>
-              ))}
+                              <button
+                                className="text-button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void action(() =>
+                                    save('trainings', {
+                                      ...t,
+                                      active: !t.active,
+                                    }),
+                                  )
+                                }
+                              >
+                                {t.active ? 'Deaktivieren' : 'Aktivieren'}
+                              </button>
+                              {admin && (
+                                <button
+                                  className="text-button danger"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        `«${t.name}» löschen? Erfasste Anwesenheiten bleiben im Verlauf erhalten.`,
+                                      )
+                                    )
+                                      void action(async () => {
+                                        if (configured) await deleteTraining(t);
+                                        else {
+                                          const current = readLocal();
+                                          if (
+                                            current.trainings.find(
+                                              (v) => v.id === t.id,
+                                            )?.revision !== t.revision
+                                          )
+                                            throw new Error(
+                                              'Eintrag wurde geändert. Bitte erneut öffnen.',
+                                            );
+                                          const next = {
+                                            ...current,
+                                            trainings: current.trainings.filter(
+                                              (v) => v.id !== t.id,
+                                            ),
+                                          };
+                                          localStorage.setItem(
+                                            localKey,
+                                            JSON.stringify(next),
+                                          );
+                                          setData(next);
+                                        }
+                                      });
+                                  }}
+                                >
+                                  Löschen
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </article>
+                      ))}
+                    {!data.trainings.some(
+                      (t) => t.day === index && matchesDiscipline(t),
+                    ) && <div className="empty">Keine Einheiten.</div>}
+                  </section>
+                ))}
+              </div>
             </div>
           )}
           {page === 'Teilnehmer' && (
@@ -1049,22 +1078,34 @@ function Workspace({
                   <span className="count">{data.members.length}</span>
                 </h2>
               </div>
-              <SearchField value={search} onChange={setSearch} />
-              {filtered.length ? (
-                memberRows(filtered)
-              ) : (
-                <div className="empty">
-                  Keine Teilnehmer gefunden. Füge den ersten Teilnehmer hinzu.
-                </div>
-              )}
+              {directory()}
             </section>
           )}
           {page === 'Anwesenheit' && (
             <>
-              <section className="panel">
-                <div className="panel-heading">
-                  <h2>Training auswählen</h2>
-                </div>
+              <details className="panel training-picker" open={!trainingId}>
+                <summary
+                  className="panel-heading"
+                  aria-label="Training wechseln"
+                >
+                  <div>
+                    <h2>
+                      {trainingId
+                        ? (saved?.trainingName ?? training?.name ?? 'Training')
+                        : 'Training auswählen'}
+                    </h2>
+                    {trainingId && (
+                      <p>
+                        {formatDate(date)} · {saved?.start ?? training?.start}
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-button">Training wechseln</span>
+                </summary>
+                <CategoryFilter
+                  value={disciplineFilter}
+                  onChange={changeDiscipline}
+                />
                 <div className="attendance-controls">
                   <label>
                     Datum
@@ -1097,7 +1138,9 @@ function Workspace({
                       {data.trainings
                         .filter(
                           (t) =>
-                            (t.active && t.day === weekday(date)) ||
+                            (t.active &&
+                              t.day === weekday(date) &&
+                              matchesDiscipline(t)) ||
                             data.attendance.some(
                               (a) => a.trainingId === t.id && a.date === date,
                             ),
@@ -1123,12 +1166,21 @@ function Workspace({
                     </select>
                   </label>
                 </div>
-              </section>
+              </details>
               {trainingId && (training || saved) && (
                 <section className="panel attendance-panel">
                   <div className="panel-heading">
                     <div>
                       <h2>{saved?.trainingName ?? training?.name}</h2>
+                      <span className="discipline-tag">
+                        {disciplineLabel(
+                          saved
+                            ? attendanceDiscipline(saved, data.trainings)
+                            : training
+                              ? trainingDiscipline(training)
+                              : null,
+                        )}
+                      </span>
                       <p>
                         {formatDate(date)} · {saved?.start ?? training?.start}–
                         {saved?.end ?? training?.end} · {selection.length}{' '}
@@ -1147,16 +1199,10 @@ function Workspace({
                     </div>
                   ) : (
                     <>
-                      <SearchField value={search} onChange={setSearch} />
                       <div className="bulk-actions">
                         <button
                           className="secondary"
-                          disabled={
-                            busy ||
-                            !filtered.length ||
-                            (!admin &&
-                              (!training || !canManageTraining(training)))
-                          }
+                          disabled={busy || !filtered.length}
                           onClick={() => {
                             setSelection((ids) => [
                               ...new Set([
@@ -1171,12 +1217,7 @@ function Workspace({
                         </button>
                         <button
                           className="text-button"
-                          disabled={
-                            busy ||
-                            !filtered.length ||
-                            (!admin &&
-                              (!training || !canManageTraining(training)))
-                          }
+                          disabled={busy || !filtered.length}
                           onClick={() => {
                             setSelection((ids) =>
                               ids.filter(
@@ -1189,11 +1230,7 @@ function Workspace({
                           Suchergebnisse abwählen
                         </button>
                       </div>
-                      {filtered.length ? (
-                        memberRows(filtered, true)
-                      ) : (
-                        <div className="empty">Keine Teilnehmer gefunden.</div>
-                      )}
+                      {directory(true)}
                       {selection.some(
                         (id) => !data.members.some((m) => m.id === id),
                       ) && (
@@ -1203,13 +1240,16 @@ function Workspace({
                         </p>
                       )}
                       <div className="save-bar">
-                        <span>
-                          {dirty
-                            ? 'Ungespeicherte Änderungen'
-                            : saved
-                              ? 'Gespeicherte Anwesenheit'
-                              : 'Noch keine Anwesenheit erfasst'}
-                        </span>
+                        <div className="capture-count">
+                          <strong>{selection.length} anwesend</strong>
+                          <span>
+                            {dirty
+                              ? 'Ungespeicherte Änderungen'
+                              : saved
+                                ? 'Gespeicherte Anwesenheit'
+                                : 'Noch keine Anwesenheit erfasst'}
+                          </span>
+                        </div>
                         {dirty && (
                           <button
                             className="secondary"
@@ -1230,11 +1270,7 @@ function Workspace({
                           </button>
                         )}
                         <button
-                          disabled={
-                            busy ||
-                            (!admin &&
-                              (!training || !canManageTraining(training)))
-                          }
+                          disabled={busy}
                           className="primary"
                           onClick={() => void saveAttendance()}
                         >
@@ -1301,34 +1337,18 @@ function Workspace({
             />
           )}
           {page === 'Statistiken' && (
-            <section className="panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>Anwesenheiten pro Training</h2>
-                  <p>
-                    Jede Teilnahme zählt für genau eine Einheit und ein Datum.
-                  </p>
-                </div>
-              </div>
-              {data.attendance.length ? (
-                data.attendance
-                  .slice()
-                  .sort((a, b) => b.date.localeCompare(a.date))
-                  .map((a) => (
-                    <div className="member-row" key={a.id}>
-                      <div className="member-name">
-                        <strong>{a.trainingName}</strong>
-                        <span>
-                          {formatDate(a.date)} · {a.start}–{a.end}
-                        </span>
-                      </div>
-                      <strong>{a.memberIds.length}</strong>
-                    </div>
-                  ))
-              ) : (
-                <div className="empty">Noch keine Statistiken vorhanden.</div>
-              )}
-            </section>
+            <MemberStatisticsList
+              data={data}
+              today={today}
+              onOpen={(m) => setDetailMemberId(m.id)}
+            />
+          )}
+          {page === 'Rangliste' && (
+            <TrainingRanking
+              data={data}
+              today={today}
+              onOpen={(m) => setDetailMemberId(m.id)}
+            />
           )}
           {page === 'Vorfälle' && (
             <section className="panel">
@@ -1417,6 +1437,45 @@ function Workspace({
           </footer>
         </main>
       </div>
+      <nav className="mobile-tabs" aria-label="Schnellnavigation">
+        {nav
+          .filter((n) =>
+            [
+              'Übersicht',
+              'Anwesenheit',
+              'Teilnehmer',
+              'Statistiken',
+              'Rangliste',
+            ].includes(n.name),
+          )
+          .map(({ name, icon: Icon }) => (
+            <button
+              key={name}
+              aria-current={page === name ? 'page' : undefined}
+              onClick={() => navigate(name)}
+            >
+              <Icon size={21} />
+              <span>{name === 'Übersicht' ? 'Heute' : name}</span>
+            </button>
+          ))}
+      </nav>
+      {detailMember && (
+        <Modal
+          title="Teilnehmerstatistik"
+          onClose={() => setDetailMemberId(null)}
+          busy={false}
+        >
+          <MemberStatistics
+            member={detailMember}
+            data={data}
+            today={today}
+            onEdit={() => {
+              setDetailMemberId(null);
+              setEdit({ kind: 'members', entity: detailMember });
+            }}
+          />
+        </Modal>
+      )}
       {invite && (
         <Modal
           title="Trainer einladen"
@@ -1442,7 +1501,17 @@ function Workspace({
           onClose={() => setEdit(null)}
           onSave={async (entity) => {
             await save(edit.kind, entity);
-            setNotice('Änderungen gespeichert.');
+            if (
+              edit.kind === 'members' &&
+              !edit.entity &&
+              page === 'Anwesenheit' &&
+              trainingId
+            ) {
+              setSelection((ids) => [...new Set([...ids, entity.id])]);
+              setDirty(true);
+              setSearch('');
+            }
+            setNotice(page === 'Anwesenheit' ? '' : 'Änderungen gespeichert.');
             setEdit(null);
           }}
         />
@@ -1558,6 +1627,9 @@ function Editor({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const [beltColor, setBeltColor] = useState<BeltColor | ''>(
+    (edit.entity as Member | undefined)?.bjjBelt?.color ?? '',
+  );
   const e = edit.entity;
   const t = e as Training | undefined,
     trainer = e as Trainer | undefined,
@@ -1582,18 +1654,25 @@ function Editor({
       revision: e?.revision ?? 0,
     };
     let value: Entity;
-    if (edit.kind === 'members')
+    if (edit.kind === 'members') {
+      const bjjBelt = beltColor
+        ? { color: beltColor, since: s('beltSince') }
+        : null;
       value = {
+        ...m,
         ...base,
         name: s('name'),
         email: s('email'),
         joined: m?.joined ?? localDate(),
+        bjjBelt,
+        beltHistory: beltHistoryAfter(m?.bjjBelt, bjjBelt, m?.beltHistory),
       };
-    else if (edit.kind === 'trainings')
+    } else if (edit.kind === 'trainings')
       value = {
         ...base,
         name: s('name'),
         day: Number(s('day')),
+        discipline: s('discipline') as Discipline,
         start: s('start'),
         end: s('end'),
         active: t?.active ?? true,
@@ -1666,8 +1745,65 @@ function Editor({
               />
             </label>
           )}
+          {edit.kind === 'members' && (
+            <>
+              <label>
+                BJJ-Gürtel
+                <select
+                  aria-label="BJJ-Gürtel"
+                  value={beltColor}
+                  onChange={(e) =>
+                    setBeltColor(e.target.value as BeltColor | '')
+                  }
+                >
+                  <option value="">Ohne Angabe</option>
+                  {beltOptions.map((b) => (
+                    <option key={b.color} value={b.color}>
+                      {b.emoji} {b.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {beltColor && (
+                <label>
+                  Letzte Gürtelvergabe
+                  <input
+                    aria-label="Letzte Gürtelvergabe"
+                    name="beltSince"
+                    type="date"
+                    required
+                    max={localDate()}
+                    defaultValue={m?.bjjBelt?.since ?? ''}
+                  />
+                </label>
+              )}
+              <p className="form-note">
+                Ein gemeinsamer BJJ-Gürtel für Gi, No-Gi und BJJ Kids. Bei
+                Gi/No-Gi zählt der Durchschnitt ab der letzten Gürtelvergabe.
+                Frühere Einträge bleiben erhalten.
+              </p>
+            </>
+          )}
           {edit.kind === 'trainings' && (
             <>
+              <label>
+                Sportart
+                <select
+                  name="discipline"
+                  aria-label="Sportart"
+                  required
+                  defaultValue={t ? (trainingDiscipline(t) ?? '') : 'mma'}
+                >
+                  <option value="" disabled>
+                    Bitte zuordnen
+                  </option>
+                  {disciplines.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label>
                 Wochentag
                 <select name="day" defaultValue={t?.day ?? 0}>

@@ -15,7 +15,7 @@ test('admin invitation, new password, actual verification action, acceptance and
     .fill('BrowserAdminTest!123');
   await admin.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await admin
-    .getByRole('navigation')
+    .getByRole('navigation', { name: 'Hauptnavigation' })
     .getByRole('button', { name: 'Trainer', exact: true })
     .click();
   await admin
@@ -86,7 +86,7 @@ test('admin invitation, new password, actual verification action, acceptance and
   ).toBeVisible();
   await coach.getByRole('button', { name: 'Menü öffnen' }).click();
   await coach
-    .getByRole('navigation')
+    .getByRole('navigation', { name: 'Hauptnavigation' })
     .getByRole('button', { name: 'Trainer', exact: true })
     .click();
   await expect(
@@ -94,6 +94,73 @@ test('admin invitation, new password, actual verification action, acceptance and
   ).toHaveCount(0);
   await expect(
     coach.getByRole('button', { name: 'Bearbeiten', exact: true }),
+  ).toHaveCount(0);
+  // A returning coach remains signed in; assignment is no longer required to capture.
+  await coach.reload();
+  await expect(
+    coach.getByRole('heading', { name: 'Alles im Blick.' }),
+  ).toBeVisible();
+  await expect(coach.getByLabel('Passwort', { exact: true })).toHaveCount(0);
+  await coach
+    .getByRole('navigation', { name: 'Schnellnavigation' })
+    .getByRole('button', { name: 'Anwesenheit', exact: true })
+    .click();
+  await coach.getByLabel('Trainingsdatum').fill('2026-10-27');
+  await coach
+    .getByLabel('Training auswählen', { exact: true })
+    .selectOption('weekly-03');
+  await coach
+    .getByRole('button', { name: 'Teilnehmer hinzufügen', exact: true })
+    .click();
+  await coach.getByLabel('Vollständiger Name').fill('Coach Added Participant');
+  await coach.getByLabel('BJJ-Gürtel', { exact: true }).selectOption('blue');
+  await coach
+    .getByLabel('Letzte Gürtelvergabe', { exact: true })
+    .fill('2026-01-01');
+  await coach
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Speichern', exact: true })
+    .click();
+  await expect(coach.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    coach.getByLabel('Coach Added Participant: anwesend', { exact: true }),
+  ).toBeChecked();
+  await coach
+    .getByRole('button', { name: 'Anwesenheit speichern', exact: true })
+    .click();
+  await expect(
+    coach.getByText('Gespeicherte Anwesenheit', { exact: true }),
+  ).toBeVisible();
+  await coach
+    .getByRole('button', {
+      name: 'Coach Added Participant bearbeiten',
+      exact: true,
+    })
+    .click();
+  await coach
+    .getByLabel('Vollständiger Name')
+    .fill('Coach Corrected Participant');
+  await coach.getByLabel('BJJ-Gürtel', { exact: true }).selectOption('purple');
+  await coach
+    .getByLabel('Letzte Gürtelvergabe', { exact: true })
+    .fill('2026-05-01');
+  await coach
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Speichern', exact: true })
+    .click();
+  await expect(coach.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    coach.getByLabel('BJJ-Gürtel Violett', { exact: true }),
+  ).toBeVisible();
+  await coach.getByRole('button', { name: 'Menü öffnen' }).click();
+  await coach
+    .getByRole('navigation', { name: 'Hauptnavigation' })
+    .getByRole('button', { name: 'Trainingsplan', exact: true })
+    .click();
+  await expect(
+    coach
+      .locator('.training-card')
+      .getByRole('button', { name: 'Bearbeiten', exact: true }),
   ).toHaveCount(0);
   await expect(admin.getByText('Aktiv', { exact: true })).toHaveCount(2);
   const reused = await request.post('/api/invitations', {
@@ -130,7 +197,7 @@ test('admin invitation, new password, actual verification action, acceptance and
   await expect(coach.locator('.profile strong')).toHaveText('Administrator');
   await coach.getByRole('button', { name: 'Menü öffnen' }).click();
   await coach
-    .getByRole('navigation')
+    .getByRole('navigation', { name: 'Hauptnavigation' })
     .getByRole('button', { name: 'Trainer', exact: true })
     .click();
   await expect(
@@ -178,6 +245,14 @@ test('admin invitation, new password, actual verification action, acceptance and
     cancelled.getByText('Deaktiviert', { exact: true }),
   ).toBeVisible();
   expect((await check(after.at(-1).link)).status()).toBe(410);
+  await coach.reload();
+  await expect(
+    coach.getByRole('heading', { name: 'Alles im Blick.' }),
+  ).toBeVisible();
+  await coach.getByRole('button', { name: 'Menü öffnen' }).click();
+  await coach.getByRole('button', { name: 'Abmelden', exact: true }).click();
+  await coach.reload();
+  await expect(coach.getByLabel('Passwort', { exact: true })).toBeVisible();
   await coachContext.close();
   await adminContext.close();
 });

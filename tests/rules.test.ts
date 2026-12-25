@@ -49,7 +49,7 @@ before(async () => {
     projectId: 'demo-buddy-gym',
     firestore: {
       host: '127.0.0.1',
-      port: 8085,
+      port: 8185,
       rules: readFileSync('firestore.rules', 'utf8'),
     },
   });
@@ -145,7 +145,7 @@ test('attendance identity, immutable history and optimistic concurrency are enfo
     }),
   );
   await assertSucceeds(deleteDoc(doc(db('admin'), 'trainings', 'session')));
-  await assertFails(
+  await assertSucceeds(
     updateDoc(doc(client, 'attendance', attendance.id), {
       memberIds: [],
       revision: 3,
@@ -153,8 +153,8 @@ test('attendance identity, immutable history and optimistic concurrency are enfo
   );
   await assertSucceeds(
     updateDoc(doc(db('admin'), 'attendance', attendance.id), {
-      memberIds: [],
-      revision: 3,
+      memberIds: ['test-member'],
+      revision: 4,
     }),
   );
 });
@@ -181,7 +181,7 @@ test('browser clients including administrators cannot write grants, trainer iden
   await assertFails(getDocs(collection(db('trainer'), 'invitations')));
   await assertFails(getDocs(collection(admin, 'invitationTokens')));
 });
-test('trainer can edit only assigned sessions, cannot reassign or create administrator rights', async () => {
+test('every active trainer captures attendance in any session; only admins manage the plan and assignments', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'trainings', 'assigned'), {
       ...training,
@@ -194,7 +194,7 @@ test('trainer can edit only assigned sessions, cannot reassign or create adminis
     });
   });
   const trainer = db('trainer');
-  await assertSucceeds(
+  await assertFails(
     updateDoc(doc(trainer, 'trainings', 'assigned'), {
       name: 'Updated assigned',
       revision: 2,
@@ -209,10 +209,10 @@ test('trainer can edit only assigned sessions, cannot reassign or create adminis
   await assertFails(
     updateDoc(doc(trainer, 'trainings', 'assigned'), {
       trainerIds: ['someone-else'],
-      revision: 3,
+      revision: 2,
     }),
   );
-  await assertFails(
+  await assertSucceeds(
     setDoc(doc(trainer, 'attendance', 'unassigned_2026-10-26'), {
       ...attendance,
       id: 'unassigned_2026-10-26',
@@ -249,4 +249,80 @@ test('schema rejects malformed writes and unknown collections', async () => {
     }),
   );
   await assertFails(setDoc(doc(db('admin'), 'secrets', 'x'), { value: 'x' }));
+});
+
+test('coaches can rename members and record shared belts; previous ranks cannot be erased or forged', async () => {
+  const client = db('trainer'),
+    ref = doc(client, 'members', 'ranked-member');
+  const white = { color: 'white', since: '2025-01-01' },
+    blue = { color: 'blue', since: '2026-05-01' };
+  await assertSucceeds(
+    setDoc(ref, {
+      ...member,
+      id: 'ranked-member',
+      bjjBelt: null,
+      beltHistory: [],
+    }),
+  );
+  await assertSucceeds(updateDoc(ref, { bjjBelt: white, revision: 2 }));
+  await assertSucceeds(
+    updateDoc(ref, {
+      name: 'Renamed by coach',
+      bjjBelt: blue,
+      beltHistory: [white],
+      revision: 3,
+    }),
+  );
+  await assertFails(updateDoc(ref, { beltHistory: [], revision: 4 }));
+  await assertFails(
+    updateDoc(ref, {
+      bjjBelt: { color: 'red', since: '2026-05-01' },
+      beltHistory: [white, blue],
+      revision: 4,
+    }),
+  );
+  await assertFails(
+    setDoc(ref, { ...member, id: 'ranked-member', revision: 4 }),
+  );
+  await assertSucceeds(
+    updateDoc(ref, { name: 'Name corrected again', revision: 4 }),
+  );
+});
+test('new discipline snapshots must match the training and cannot be rewritten on historical corrections', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'trainings', 'modern'), {
+      ...training,
+      id: 'modern',
+      discipline: 'gi',
+    });
+  });
+  const client = db('trainer');
+  await assertFails(
+    setDoc(doc(client, 'attendance', 'modern_2026-10-26'), {
+      ...attendance,
+      id: 'modern_2026-10-26',
+      trainingId: 'modern',
+      discipline: 'mma',
+    }),
+  );
+  await assertSucceeds(
+    setDoc(doc(client, 'attendance', 'modern_2026-10-26'), {
+      ...attendance,
+      id: 'modern_2026-10-26',
+      trainingId: 'modern',
+      discipline: 'gi',
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(client, 'attendance', 'modern_2026-10-26'), {
+      discipline: 'nogi',
+      revision: 2,
+    }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(client, 'attendance', 'modern_2026-10-26'), {
+      memberIds: ['test-member'],
+      revision: 2,
+    }),
+  );
 });
