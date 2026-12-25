@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       CI: 'true'
@@ -24,10 +24,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:ui
       - run: npm run test:rules
       - run: npm run test:server
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
       - run: npm run test:integration
       - uses: actions/upload-artifact@v4
         if: failure()
