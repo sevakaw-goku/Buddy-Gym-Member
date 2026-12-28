@@ -79,7 +79,7 @@ export function MemberDirectory({
             <span>
               {count !== undefined
                 ? `${count} Trainings in 90 Tagen`
-                : member.email || 'Profil & Statistik'}
+                : 'Profil & Statistik'}
             </span>
           </button>
         </div>

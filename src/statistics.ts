@@ -69,7 +69,7 @@ export function memberSearch(members: Member[], search: string) {
       .toLocaleLowerCase('de-CH');
   const query = normalize(search.trim());
   return members
-    .filter((m) => normalize(`${m.name} ${m.email}`).includes(query))
+    .filter((m) => normalize(m.name).includes(query))
     .sort(nameCompare);
 }
 export function frequentMembers(

@@ -1662,7 +1662,7 @@ function Editor({
         ...m,
         ...base,
         name: s('name'),
-        email: s('email'),
+        email: m?.email ?? '',
         joined: m?.joined ?? localDate(),
         bjjBelt,
         beltHistory: beltHistoryAfter(m?.bjjBelt, bjjBelt, m?.beltHistory),
@@ -1732,16 +1732,16 @@ function Editor({
               />
             </label>
           )}
-          {(edit.kind === 'members' || edit.kind === 'trainers') && (
+          {edit.kind === 'trainers' && (
             <label>
-              E-Mail{edit.kind === 'members' ? ' (optional)' : ''}
+              E-Mail
               <input
                 name="email"
                 type="email"
-                required={edit.kind === 'trainers'}
+                required
                 maxLength={200}
-                defaultValue={m?.email}
-                readOnly={configured && edit.kind === 'trainers'}
+                defaultValue={trainer?.email}
+                readOnly={configured}
               />
             </label>
           )}
