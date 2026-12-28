@@ -1,0 +1,17 @@
+    match /members/{id} {
+      allow read: if allowed();
+      function belt(v) { return v == null || (v is map && v.keys().hasOnly(['color','since']) && v.color in ['white','grey','yellow','orange','green','blue','purple','brown','black'] && date(v.since)); }
+      function validMember() {
+        return base(id,['id','name','email','joined','revision','bjjBelt','beltHistory'])
+          && text(request.resource.data.name,100) && request.resource.data.email is string && request.resource.data.email.size() <= 200 && date(request.resource.data.joined)
+          && belt(request.resource.data.get('bjjBelt',null)) && request.resource.data.get('beltHistory',[]) is list && request.resource.data.get('beltHistory',[]).size() <= 1000;
+      }
+      // Previous ranks are append-only. Renaming or an older client cannot erase them.
+      function validBeltHistory() {
+        return request.resource.data.get('beltHistory',[]) == (
+          resource.data.get('bjjBelt',null) != null && resource.data.get('bjjBelt',null) != request.resource.data.get('bjjBelt',null)
+          ? resource.data.get('beltHistory',[]).concat([resource.data.bjjBelt]) : resource.data.get('beltHistory',[]));
+      }
+      allow create: if allowed() && validMember() && request.resource.data.get('beltHistory',[]) == [];
+      allow update: if allowed() && validMember() && validBeltHistory();
+    }
