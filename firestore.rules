@@ -8,12 +8,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'trainer'];
     }
     function admin() { return allowed() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
-    function assigned(trainingId) {
-      return allowed() && exists(/databases/$(database)/documents/trainings/$(trainingId))
-        && get(/databases/$(database)/documents/trainings/$(trainingId)).data.trainerIds.hasAny([get(/databases/$(database)/documents/users/$(request.auth.uid)).data.trainerId]);
-    }
     function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
     function date(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function discipline(v) { return v in ['mma','striking','nogi','gi','kids']; }
+    function optionalDiscipline(d) { return !('discipline' in d) || discipline(d.discipline); }
+    function belt(v) { return v == null || (v is map && v.keys().hasOnly(['color','since']) && v.color in ['white','grey','yellow','orange','green','blue','purple','brown','black'] && date(v.since)); }
     function time(v) { return v is string && v.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'); }
     function version() {
       return request.resource.data.revision is int && (resource == null
@@ -31,9 +30,19 @@ service cloud.firestore {
     }
     match /members/{id} {
       allow read: if allowed();
-      allow create, update: if allowed() && base(id,['id','name','email','joined','revision'])
-        && text(request.resource.data.name,100) && request.resource.data.email is string
-        && request.resource.data.email.size() <= 200 && date(request.resource.data.joined);
+      function validMember() {
+        return base(id,['id','name','email','joined','revision','bjjBelt','beltHistory'])
+          && text(request.resource.data.name,100) && request.resource.data.email is string && request.resource.data.email.size() <= 200 && date(request.resource.data.joined)
+          && belt(request.resource.data.get('bjjBelt',null)) && request.resource.data.get('beltHistory',[]) is list && request.resource.data.get('beltHistory',[]).size() <= 1000;
+      }
+      // Previous ranks are append-only. Renaming or an older client cannot erase them.
+      function validBeltHistory() {
+        return request.resource.data.get('beltHistory',[]) == (
+          resource.data.get('bjjBelt',null) != null && resource.data.get('bjjBelt',null) != request.resource.data.get('bjjBelt',null)
+          ? resource.data.get('beltHistory',[]).concat([resource.data.bjjBelt]) : resource.data.get('beltHistory',[]));
+      }
+      allow create: if allowed() && validMember() && request.resource.data.get('beltHistory',[]) == [];
+      allow update: if allowed() && validMember() && validBeltHistory();
     }
     match /trainers/{id} {
       allow read: if allowed();
@@ -41,36 +50,33 @@ service cloud.firestore {
     }
     match /trainings/{id} {
       allow read: if allowed();
-      allow create, update: if admin() && base(id,['id','name','day','start','end','active','trainerIds','revision'])
+      allow create, update: if admin() && base(id,['id','name','day','start','end','active','trainerIds','revision','discipline'])
         && text(request.resource.data.name,100) && request.resource.data.day is int
         && request.resource.data.day >= 0 && request.resource.data.day < 7
         && time(request.resource.data.start) && time(request.resource.data.end)
         && request.resource.data.start < request.resource.data.end && request.resource.data.active is bool
-        && uniqueList(request.resource.data.trainerIds,30);
-      allow update: if assigned(id) && base(id,['id','name','day','start','end','active','trainerIds','revision'])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','day','start','end','active','revision'])
-        && text(request.resource.data.name,100) && request.resource.data.day is int && request.resource.data.day >= 0 && request.resource.data.day < 7
-        && time(request.resource.data.start) && time(request.resource.data.end) && request.resource.data.start < request.resource.data.end && request.resource.data.active is bool;
+        && uniqueList(request.resource.data.trainerIds,30) && optionalDiscipline(request.resource.data);
       allow delete: if admin();
     }
     match /invitations/{id} { allow read: if admin(); allow write: if false; }
     match /attendance/{id} {
       allow read: if allowed();
       function valid() {
-        return base(id,['id','trainingId','date','memberIds','trainingName','start','end','revision'])
+        return base(id,['id','trainingId','date','memberIds','trainingName','start','end','revision','discipline'])
           && text(request.resource.data.trainingId,100) && date(request.resource.data.date)
           && id == request.resource.data.trainingId + '_' + request.resource.data.date
           && uniqueList(request.resource.data.memberIds,1000) && text(request.resource.data.trainingName,100)
           && time(request.resource.data.start) && time(request.resource.data.end)
-          && request.resource.data.start < request.resource.data.end;
+          && request.resource.data.start < request.resource.data.end && optionalDiscipline(request.resource.data);
       }
-      allow create: if (admin() || assigned(request.resource.data.trainingId)) && valid()
+      allow create: if allowed() && valid()
         && get(/databases/$(database)/documents/trainings/$(request.resource.data.trainingId)).data.active == true
         && request.resource.data.trainingName == get(/databases/$(database)/documents/trainings/$(request.resource.data.trainingId)).data.name
         && request.resource.data.start == get(/databases/$(database)/documents/trainings/$(request.resource.data.trainingId)).data.start
-        && request.resource.data.end == get(/databases/$(database)/documents/trainings/$(request.resource.data.trainingId)).data.end;
+        && request.resource.data.end == get(/databases/$(database)/documents/trainings/$(request.resource.data.trainingId)).data.end
+        && (!('discipline' in get(/databases/$(database)/documents/trainings/$(request.resource.data.trainingId)).data) || request.resource.data.get('discipline',null) == get(/databases/$(database)/documents/trainings/$(request.resource.data.trainingId)).data.discipline);
       // Historical identity and title/time snapshot are immutable, even after deletion of a training.
-      allow update: if (admin() || assigned(resource.data.trainingId)) && valid()
+      allow update: if allowed() && valid()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','revision']);
     }
     match /incidents/{id} {
