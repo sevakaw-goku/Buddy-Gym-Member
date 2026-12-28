@@ -638,21 +638,6 @@ function Workspace({
           : 'Ehemaliger Trainer';
       })
       .join(', ') || 'Noch kein Trainer zugewiesen';
-  const descriptions: Record<Page, string> = {
-    Übersicht: 'Dein Team. Dein Training. Gemeinsam stärker.',
-    Trainingsplan:
-      'Wöchentlich wiederkehrende Einheiten – parallel und einzeln verwaltet.',
-    Teilnehmer: 'Eine zentrale Teilnehmerliste für alle Trainings.',
-    Anwesenheit:
-      'Training und Datum wählen, Teilnehmer markieren und speichern.',
-    Trainer: 'Trainer, Rollen und Trainingszuordnungen verwalten.',
-    Statistiken: 'Auswertung der tatsächlich gespeicherten Trainingseinheiten.',
-    Rangliste:
-      'Trainings vergleichen – overall, nach Sportart oder in Kombination.',
-    Vorfälle: 'Vorfälle dokumentieren und gemeinsam bearbeiten.',
-    'Alte Browserdaten':
-      'Alte Einträge bleiben erhalten. Übernimm nur selbst erfasste Testdaten.',
-  };
   const createKind =
     page === 'Trainingsplan'
       ? 'trainings'
@@ -743,9 +728,7 @@ function Workspace({
             }
           >
             <div>
-              <div className="eyebrow">LET’S MAKE IT COUNT</div>
               <h1>{page === 'Übersicht' ? 'Alles im Blick.' : page}</h1>
-              <p>{descriptions[page]}</p>
             </div>
             {[
               'Übersicht',

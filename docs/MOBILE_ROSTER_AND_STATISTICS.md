@@ -4,6 +4,7 @@ Dieser Test-Branch baut auf der Firebase-/Einladungs-Erweiterung auf. Er wird ni
 
 ## Am Handy bedienen
 
+- Seitenköpfe zeigen nur den Haupttitel, ohne dekorative Zeile darüber oder Beschreibung darunter.
 - Dunkelblaue Oberfläche mit grossen Bedienflächen, Suche und einer unteren Navigation für Heute, Anwesenheit, Teilnehmer, Statistiken und Rangliste. Trainingsplan, Trainer und Vorfälle bleiben über das Menü erreichbar.
 - Mit E-Mail und Passwort anmelden. Firebase behält die Anmeldung auf diesem Gerät auch nach einem Neuladen beziehungsweise Schliessen des Browsers bei, bis abgemeldet oder die Browser-Speicherdaten entfernt werden. Die App speichert kein Passwort im Klartext. Deaktivierte oder unbestätigte Konten erhalten weiterhin keinen Datenzugriff. Firestore-Personendaten werden weiterhin nur im Arbeitsspeicher zwischengespeichert.
 - Unter Anwesenheit Datum und Einheit wählen. Danach klappt die Auswahl kompakt zu; «Training wechseln» öffnet sie wieder. Die Speichern-Leiste bleibt am Handy erreichbar.
