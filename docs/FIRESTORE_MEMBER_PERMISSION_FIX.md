@@ -7,27 +7,35 @@ Die App in `feature/mobile-roster-belt-statistics` erzeugt neue Teilnehmer in
 `revision: 0`. `saveRemote()` in `src/store.ts` liest das Zieldokument in einer
 Transaktion und schreibt es mit `revision: 1` nach `members/{id}`.
 
-Die Regeln aus `feature/trainer-email-invitations`, Commit
-`ada89e15a263d838a22c147986b4d48eebac4281`, erlauben bei Teilnehmern nur
+Die laut Yamchus Console-Prüfung tatsächlich veröffentlichten Regeln aus PR #3, Commit
+`0c92e05afe02b35c80529347bb0aba360d9475a3`, erlauben bei Teilnehmern nur
 `id`, `name`, `email`, `joined`, `revision`. `hasOnly()` lehnt deshalb den neuen
 Schreibvorgang ab, selbst wenn der Coach korrekt freigegeben ist. Auch ohne
 ausgewählten Gürtel sendet die App die beiden zusätzlichen Felder.
 
-Das ist anhand der beiden Quellversionen überprüfbar und wird durch die
-Emulator-Regressionstests verglichen. **Damit ist noch nicht bestätigt, dass
-genau diese ältere Regelversion im tatsächlich verwendeten Testprojekt
-veröffentlicht ist.**
+Yamchu hat das Zielprojekt als **`buddy-gym-trainer-app`**, Firestore
+**`(default)`**, und das bestehende Konto als `active: true`, `role: admin`
+bestätigt. Die veröffentlichte Regeldatei entspricht dem genannten PR-#3-Commit;
+allein der letzte Zeilenumbruch kann abweichen. Der neue Test verwendet genau
+diese Basis, nicht den späteren Einladungs-Branch.
 
-In dieser Codex-Umgebung sind kein Firebase-Login und keine Google-Cloud-Identität
-vorhanden. Die Vercel-Vorschau ist über die Netzwerkfreigabe nicht erreichbar.
-Eine tatsächliche Firebase-Projekt-ID, die veröffentlichten Regeln und die
-Freigabe des betroffenen Coaches konnten daher nicht ausgelesen werden.
-Es wurde nichts in Firebase veröffentlicht und kein Benutzerkonto verändert.
+Vercel Preview und Production konfigurieren derzeit dieselbe Firebase-ID.
+Der veröffentlichte `main`-Commit
+`cc707b64bdf7173e43d510df6e1abd5e9a02c5b7` ist laut Yamchus Prüfung eine
+rein lokale Demo und nutzt diese Firebase-Konfiguration noch nicht. Das ist
+**keine dauerhaft getrennte Test-/Produktionskonfiguration**. Ein zukünftiger
+Firebase-Produktivbuild braucht einen eigenen, ausdrücklich freigegebenen
+Umstieg; siehe [Release-Checkliste](RELEASE_CANDIDATE_2027-01-01.md).
+
+Codex hat keinen angemeldeten Firebase-Zugang und veröffentlicht hier nichts.
+Vorhandene Daten und Kontorollen bleiben unverändert.
 
 ## Genaue Korrektur
 
 [firestore-members-replacement.rules](firestore-members-replacement.rules)
-enthält den vollständigen Ersatz **nur für `match /members/{id}`**. Der Block
+enthält den vollständigen Ersatz **nur für `match /members/{id}`**.
+[firestore-pr3-members-only.rules](firestore-pr3-members-only.rules) ist der
+vollständige kombinierte Gesamttext auf exakt der bestätigten PR-#3-Basis. Der Block
 verwendet unverändert die bestehenden Funktionen `allowed()`, `base()`,
 `text()` und `date()`. Der `belt()`-Helfer liegt absichtlich innerhalb dieses
 Blocks: Die ältere Regeldatei besitzt ihn noch nicht. Die Validierung entspricht
@@ -68,8 +76,15 @@ mit Projekt `demo-buddy-gym` und führt die bestehenden Tests sowie
    mit unzulässiger Rolle können Teilnehmer weder lesen noch anlegen.
    Eigenmächtige Änderungen von Kontofreigaben und Trainerrollen bleiben gesperrt.
 5. Die Korrektur lässt jedes Byte ausserhalb des Teilnehmerblocks unverändert.
-   Die alte Testregeldatei ist auf den oben genannten Commit festgelegt
-   (SHA-256 `d93eef0c0bee12c6a8991d91c9f70b914ef5d324d4e140310fd4d3c9b355c9c8`).
+   Die alte Testregeldatei ist auf den oben genannten PR-#3-Commit festgelegt
+   (SHA-256 `dda1a1f61461ffcde65c5d120a77571ff0c5e9d10364c5d27962fd4041f2199c`).
+   Der kombinierte Gesamttext hat SHA-256
+   `e5411ff5dad2b7e17d9be48739d37bcf0162968983503e321c47aa3b4c6f59e4`.
+   Auch der Export ohne abschliessenden Zeilenumbruch wird unverändert behandelt.
+6. Unveränderte übrige Regeln werden zusätzlich funktional geprüft: Trainingsplan
+   bleibt administrativ geschützt, Anwesenheits-Snapshots bleiben unveränderlich,
+   ungültige Vorfälle und unbekannte Sammlungen bleiben gesperrt. Die alte
+   administrative Paarprüfung von `users` und `trainers` bleibt exakt erhalten.
 
 Der Emulator-Download wird in der Codex-Cloud mit HTTP 403 `Domain forbidden`
 blockiert. Der gleiche Testbefehl läuft deshalb auch im bestehenden
@@ -77,59 +92,36 @@ GitHub-Actions-Workflow auf einem Ubuntu-Runner. Ein Veröffentlichungsschritt i
 in diesem Workflow nicht enthalten. Vor einer Veröffentlichung muss der zu
 diesem Reparatur-Commit gehörende Testlauf erfolgreich sein.
 
+## Abgrenzung zur vollständigen App-Freigabe
+
+Diese kleine Reparatur behebt nur Teilnehmer-Schreibvorgänge. Der PR-#3-Stand
+lehnt weiterhin neue `discipline`-Felder bei Trainings/Anwesenheiten ab und kennt
+die neuen Einladungs-Sammlungen nicht. Das wird im Emulator absichtlich als
+bestehende Einschränkung bestätigt. Für die vollständige App muss der separat
+geprüfte aktuelle Release-Regelstand mit dem Server und der App abgestimmt
+werden; die Teilnehmerreparatur ersetzt diesen Schritt nicht.
+
 ## Kopierfertiger Auftrag an Dot
 
-> Bitte behebe den Teilnehmer-Speicherfehler ausschliesslich im Firebase-Testprojekt
-> der Buddy-Gym-App. Keine Produktion verändern, keine bestehenden Daten löschen
-> oder zurücksetzen und keine Kontorollen oder Freigaben verändern.
+> Bitte prüfe ausschliesslich die Buddy-Gym-Testversion. Repository:
+> https://github.com/sevakaw-goku/Buddy-Gym-Member, Branch
+> `feature/release-candidate-2027-01-01`. Lies zuerst diese Anleitung und
+> `docs/RELEASE_CANDIDATE_2027-01-01.md`.
 >
-> Repository: https://github.com/sevakaw-goku/Buddy-Gym-Member
+> Das bestätigte Projekt ist `buddy-gym-trainer-app`, Firestore `(default)`.
+> Sichere den veröffentlichten Regeltext lesend und vergleiche ihn mit
+> `tests/fixtures/firestore-pr3-live-baseline.rules`. Prüfe den abgeschlossenen,
+> erfolgreichen GitHub-Actions-Lauf des aktuellen Release-Commits. Der geprüfte
+> Gesamttext für die reine Teilnehmerreparatur liegt unter
+> `docs/firestore-pr3-members-only.rules`. Zeige den Diff: Ausschliesslich
+> `match /members/{id}` darf sich ändern. Auch einen eventuell fehlenden letzten
+> Zeilenumbruch des Live-Exports erhalten. Bei anderen Abweichungen stoppen.
 >
-> Reparatur-Branch: `feature/member-rules-compatibility`.
-> Anleitung: `docs/FIRESTORE_MEMBER_PERMISSION_FIX.md`.
-> Getesteter Ersatzblock: `docs/firestore-members-replacement.rules`.
->
-> 1. Öffne die Testvorschau
->    https://buddy-gym-member-git-feature-mobile-roster-d43f41-sevakaw-goku.vercel.app.
->    Ermittle die tatsächlich verwendete Firebase-Projekt-ID aus der ausgelieferten
->    App-Konfiguration oder dem Projektpfad ihrer Firestore-Netzwerkanfragen.
->    Gleiche sie mit der Vercel-Preview-Konfiguration und dem Firebase-Projekt ab.
->    Vercel-Projektname oder Branchname allein reichen nicht. Prüfe, dass dieselbe
->    Firebase-Projekt-ID nicht auch für Produktion verwendet wird. Falls Test und
->    Produktion dieselbe Datenbank verwenden oder die Zuordnung unklar bleibt:
->    nichts veröffentlichen, sondern die konkrete Unklarheit melden.
-> 2. Exportiere bzw. sichere die tatsächlich veröffentlichten Regeln dieser
->    Firestore-Datenbank. Lies beim betroffenen Coach die Authentication-UID und
->    den E-Mail-Bestätigungsstatus sowie `users/{uid}`: `active` muss der boolesche
->    Wert `true` sein, `role` muss `trainer` (oder beim bestehenden Administrator
->    `admin`) sein. Nichts an den Konten ändern. Keine Tokens, Schlüssel oder
->    Teilnehmerdaten in den Bericht kopieren.
-> 3. Vergleiche die aktiven Teilnehmerregeln mit dem tatsächlichen Schreibvorgang:
->    `id`, `name`, `email: ''`, `joined`, `revision: 1`, `bjjBelt: null` bzw.
->    `{color: 'purple', since: '2024-08-01'}`, `beltHistory: []`.
->    Wenn `hasOnly()` dort nur die alten fünf Felder zulässt und die übrigen
->    Teilnehmerprüfungen der dokumentierten alten Regel entsprechen, ersetze nur
->    den vollständigen `match /members/{id}`-Block durch den Ersatzblock.
->    Er enthält einen lokal begrenzten Gürtel-Helfer. Alle anderen Regeln müssen
->    exakt erhalten bleiben. Falls die aktiven Regeln anders aufgebaut sind,
->    zusätzliche Schutzprüfungen enthalten oder diesen Fehler bereits beheben:
->    keine Regeln überschreiben, sondern den relevanten Unterschied melden.
-> 4. Prüfe den erfolgreichen GitHub-Actions-Lauf dieses Reparatur-Commits. Falls
->    die aktive Datei ausserhalb des Teilnehmerblocks vom geprüften alten Stand
->    abweicht, teste zusätzlich den aus den tatsächlich veröffentlichten Regeln
->    und dem Ersatzblock zusammengesetzten Gesamttext mit demselben lokalen
->    Firestore-Emulator, bevor du ihn veröffentlichst. Veröffentliche nur bei
->    eindeutigem, von Produktion getrenntem Testprojekt und erfolgreicher Prüfung.
-> 5. Veröffentliche die korrigierten Regeln über Firebase Console → Firestore
->    Database → Regeln im identifizierten Testprojekt. Dafür ist kein Vercel-
->    Redeployment erforderlich. Prüfe danach in der Test-App mit einem bestehenden
->    aktiven Coach und ausschliesslich eindeutig fiktiven Testpersonen: neu ohne
->    Gürtel speichern, neu mit violettem Gürtel und Datum 2024-08-01 speichern,
->    Namen korrigieren, Gürtel ändern und erhaltene Historie kontrollieren.
->    Keine echten Teilnehmer als Testobjekte verändern und keine inaktiven Konten
->    reaktivieren; deren Sperre ist im Emulator zu prüfen.
-> 6. Melde Firebase-Projekt-ID und Datenbank-ID, Nachweis der Trennung von
->    Produktion, bestätigte Ursache, Vorher-/Nachher-Diff ausschliesslich des
->    Teilnehmerblocks, erfolgreichen Testlauf, Veröffentlichungszeit und Ergebnis
->    der Speichertests. Teile mit, falls die Coach-Freigabe stattdessen abweicht;
->    keine Administratorrechte als Umgehung vergeben.
+> Prüfe ausserdem lesend die Preview-Konfiguration für Auth-Domain, Web-/Admin-
+> Projektzuordnung, exakten `APP_ORIGIN`, Einladungsserver und Versandbereitschaft.
+> Keine Geheimnisse ausgeben. Preview und Production verwenden derzeit dieselbe
+> Firebase-ID; Production ist noch die lokale Demo. Daher nichts nach main
+> übernehmen, keine produktiven Variablen ändern, keine Regeln veröffentlichen,
+> keinen echten Versand aktivieren und keine bestehenden Daten/Rollen ändern.
+> Melde die fehlenden Einstellungen aus der Release-Checkliste konkret zurück.
+> Ein Freigabetext für eine spätere Veröffentlichung wird separat vorbereitet.

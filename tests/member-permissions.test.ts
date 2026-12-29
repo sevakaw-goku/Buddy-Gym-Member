@@ -15,13 +15,14 @@ import {
   runTransaction,
   setDoc,
   updateDoc,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import { validate, type Member } from '../src/model.ts';
 import { beltHistoryAfter } from '../src/belts.ts';
 
 const legacy = readFileSync(
-  'tests/fixtures/firestore-trainer-invitations.rules',
+  'tests/fixtures/firestore-pr3-live-baseline.rules',
   'utf8',
 );
 const current = readFileSync('firestore.rules', 'utf8');
@@ -42,7 +43,7 @@ function memberSection(rules: string) {
   };
 }
 const original = memberSection(legacy);
-const patched = original.before + replacement + original.after;
+const patched = readFileSync('docs/firestore-pr3-members-only.rules', 'utf8');
 const purple = { color: 'purple', since: '2024-08-01' } as const;
 const blue = { color: 'blue', since: '2025-01-01' } as const;
 const member = (id: string, bjjBelt: Member['bjjBelt'] = null): Member => ({
@@ -69,7 +70,7 @@ async function saveLikeApp(db: Firestore, value: Member) {
 test('manual replacement preserves every byte outside members and matches current member validation', () => {
   assert.equal(
     createHash('sha256').update(legacy).digest('hex'),
-    'd93eef0c0bee12c6a8991d91c9f70b914ef5d324d4e140310fd4d3c9b355c9c8',
+    'dda1a1f61461ffcde65c5d120a77571ff0c5e9d10364c5d27962fd4041f2199c',
   );
   const localBelt = replacement
     .split('\n')
@@ -85,11 +86,17 @@ test('manual replacement preserves every byte outside members and matches curren
   );
   assert.equal(memberSection(patched).before, original.before);
   assert.equal(memberSection(patched).after, original.after);
+  assert.equal(patched, original.before + replacement + original.after);
+  // The live export may omit its final newline. Preserve that byte too.
+  const withoutNewline = memberSection(legacy.replace(/\n$/, ''));
+  const patchedWithoutNewline =
+    withoutNewline.before + replacement + withoutNewline.after;
+  assert.equal(patchedWithoutNewline, patched.replace(/\n$/, ''));
 });
 
 for (const [name, rules] of [
-  ['legacy invitation-branch rules', legacy],
-  ['legacy rules with only members replaced', patched],
+  ['live PR3 baseline rules', legacy],
+  ['live PR3 rules with only members replaced', patched],
   ['current mobile branch rules', current],
 ] as const) {
   describe(name, () => {
@@ -119,6 +126,114 @@ for (const [name, rules] of [
       });
     });
     after(async () => env?.cleanup());
+
+    test('unrelated training, attendance, incident and private-collection protections remain enforced', async () => {
+      const admin = client('admin'),
+        coach = client();
+      const training = {
+        id: 'unrelated-training',
+        name: 'Test MMA',
+        day: 0,
+        start: '18:00',
+        end: '19:00',
+        active: true,
+        trainerIds: [],
+        revision: 1,
+      };
+      await assertSucceeds(
+        setDoc(doc(admin, 'trainings', training.id), training),
+      );
+      await assertFails(
+        updateDoc(doc(coach, 'trainings', training.id), {
+          name: 'Stolen',
+          revision: 2,
+        }),
+      );
+      const attendance = {
+        id: 'unrelated-training_2026-10-26',
+        trainingId: training.id,
+        date: '2026-10-26',
+        memberIds: [],
+        trainingName: training.name,
+        start: training.start,
+        end: training.end,
+        revision: 1,
+      };
+      await assertSucceeds(
+        setDoc(doc(coach, 'attendance', attendance.id), attendance),
+      );
+      await assertFails(
+        updateDoc(doc(coach, 'attendance', attendance.id), {
+          trainingName: 'Forged history',
+          revision: 2,
+        }),
+      );
+      await assertFails(
+        setDoc(doc(coach, 'incidents', 'invalid'), {
+          id: 'invalid',
+          member: 'Testperson',
+          date: '2026-10-26',
+          category: 'Test',
+          detail: '',
+          resolved: false,
+          revision: 1,
+        }),
+      );
+      await assertFails(
+        setDoc(doc(admin, 'privateSecrets', 'x'), { secret: 'x' }),
+      );
+    });
+
+    if (rules !== current) {
+      test('members-only fix preserves PR3 paired administrator grants and self-change protection', async () => {
+        const admin = client('admin');
+        const batch = writeBatch(admin);
+        batch.set(doc(admin, 'users', 'paired-coach'), {
+          trainerId: 'paired-trainer',
+          role: 'trainer',
+          active: true,
+        });
+        batch.set(doc(admin, 'trainers', 'paired-trainer'), {
+          id: 'paired-trainer',
+          name: 'Paired test coach',
+          email: 'paired@example.com',
+          uid: 'paired-coach',
+          active: true,
+          role: 'trainer',
+          revision: 1,
+        });
+        await assertSucceeds(batch.commit());
+        await assertFails(
+          updateDoc(doc(admin, 'users', 'admin'), { active: false }),
+        );
+        await assertFails(
+          setDoc(doc(admin, 'users', 'unpaired'), {
+            trainerId: 'missing',
+            active: true,
+            role: 'admin',
+          }),
+        );
+      });
+      test('members-only fix leaves PR3 discipline and invitation incompatibilities visible', async () => {
+        const admin = client('admin');
+        await assertFails(getDoc(doc(admin, 'invitations', 'x')));
+        await assertFails(
+          updateDoc(doc(admin, 'trainings', 'unrelated-training'), {
+            discipline: 'mma',
+            revision: 2,
+          }),
+        );
+        await assertFails(
+          updateDoc(
+            doc(client(), 'attendance', 'unrelated-training_2026-10-26'),
+            {
+              discipline: 'mma',
+              revision: 2,
+            },
+          ),
+        );
+      });
+    }
 
     if (rules === legacy) {
       test('verified active coach can save the old five-field member', async () => {
