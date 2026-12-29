@@ -19,6 +19,7 @@ const config = {
 };
 const supplied = Object.values(config).some(Boolean);
 export const configured = Object.values(config).every(Boolean);
+export const testMode = !configured || env.VITE_APP_STAGE !== 'production';
 export const configurationError =
   supplied && !configured
     ? 'Firebase-Konfiguration unvollständig. Bitte alle vier Vercel-Umgebungsvariablen eintragen.'

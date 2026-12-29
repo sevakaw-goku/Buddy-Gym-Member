@@ -10,7 +10,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { auth, authReady, configured } from '../firebase';
+import { auth, authReady, configured, testMode } from '../firebase';
 import { invitationRequest } from './client';
 type Preview = { name: string; email: string; role: string; expiresAt: number };
 export default function AcceptInvitation({ token }: { token: string }) {
@@ -282,9 +282,9 @@ export default function AcceptInvitation({ token }: { token: string }) {
           </button>
         )}
         <p className="form-note">
-          Ausschliesslich Testdaten verwenden. Der Link wird erst bei
-          bestätigter Annahme einmalig verbraucht; das blosse Öffnen verbraucht
-          ihn nicht.
+          {testMode && 'Ausschliesslich Testdaten verwenden. '}Der Link wird
+          erst bei bestätigter Annahme einmalig verbraucht; das blosse Öffnen
+          verbraucht ihn nicht.
         </p>
       </section>
     </div>

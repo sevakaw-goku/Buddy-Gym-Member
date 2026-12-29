@@ -49,7 +49,13 @@ import {
 } from './disciplines';
 import { memberSearch } from './statistics';
 import { TrainerPanel, InviteForm } from './invitations/TrainerPanel';
-import { auth, authReady, configured, configurationError } from './firebase';
+import {
+  auth,
+  authReady,
+  configured,
+  configurationError,
+  testMode,
+} from './firebase';
 import {
   attendanceDraft,
   attendanceId,
@@ -182,9 +188,11 @@ function Login({ message = '' }: { message?: string }) {
         <p className="login-copy">
           Melde dich mit deinem freigegebenen Trainerkonto an.
         </p>
-        <div className="notice">
-          Einrichtung und Anmeldeprüfung: ausschliesslich Testdaten verwenden.
-        </div>
+        {testMode && (
+          <div className="notice">
+            Einrichtung und Anmeldeprüfung: ausschliesslich Testdaten verwenden.
+          </div>
+        )}
         {notice && (
           <p role="alert" className="notice">
             {notice}
@@ -313,7 +321,11 @@ export default function App() {
             return;
           }
           setAccess(profile);
-          setStatus('Gemeinsame Testdaten werden geladen …');
+          setStatus(
+            testMode
+              ? 'Gemeinsame Testdaten werden geladen …'
+              : 'Trainingsdaten werden geladen …',
+          );
           const begin = async () => {
             try {
               if (profile.role === 'admin') await seedSchedule();
@@ -525,7 +537,10 @@ function Workspace({
     );
   }
   function navigate(next: Page) {
-    if (!canLeave()) return;
+    if (!canLeave()) {
+      setMenu(false);
+      return;
+    }
     setDirty(false);
     setPage(next);
     setMenu(false);
@@ -669,7 +684,11 @@ function Workspace({
         <div className="sidebar-bottom">
           <div className="local-badge">
             <span />
-            {configured ? 'Gemeinsame Testdaten' : 'Lokaler Testmodus'}
+            {configured
+              ? testMode
+                ? 'Gemeinsame Testdaten'
+                : 'Gemeinsame Trainingsdaten'
+              : 'Lokaler Testmodus'}
           </div>
           <div className="profile">
             <div className="avatar trainer">BG</div>
@@ -711,15 +730,17 @@ function Workspace({
             Workspace <ChevronRight size={14} />
             <strong>{page}</strong>
           </span>
-          <span className="demo-tag">NUR TESTDATEN</span>
+          {testMode && <span className="demo-tag">NUR TESTDATEN</span>}
         </header>
         <main>
-          <div className="notice test-banner">
-            {configured
-              ? 'Gemeinsamer Testbetrieb mit Firebase.'
-              : 'Lokaler Testmodus – keine Synchronisierung zwischen Geräten.'}{' '}
-            Testbetrieb · nur Testdaten.
-          </div>
+          {testMode && (
+            <div className="notice test-banner">
+              {configured
+                ? 'Gemeinsamer Testbetrieb mit Firebase.'
+                : 'Lokaler Testmodus – keine Synchronisierung zwischen Geräten.'}{' '}
+              Testbetrieb · nur Testdaten.
+            </div>
+          )}
           <div
             className={
               page === 'Anwesenheit' && trainingId
@@ -1414,7 +1435,9 @@ function Workspace({
             </span>
             <span>
               {configured
-                ? 'Gemeinsame Testdaten · Firebase'
+                ? testMode
+                  ? 'Gemeinsame Testdaten · Firebase'
+                  : 'Gemeinsame Trainingsdaten'
                 : 'Testdaten · nur in diesem Browser'}
             </span>
           </footer>
@@ -1930,7 +1953,9 @@ function Editor({
             </>
           )}
         </fieldset>
-        <p className="form-note">Ausschliesslich Testdaten verwenden.</p>
+        {testMode && (
+          <p className="form-note">Ausschliesslich Testdaten verwenden.</p>
+        )}
         <div className="modal-actions">
           <button
             type="button"
