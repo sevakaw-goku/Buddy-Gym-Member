@@ -1,5 +1,9 @@
 # Mobile Coach-App: Kontaktbuch, Gürtel und Rangliste
 
+**Aktuelle Freigabe:** Für Test-/Produktionskonfiguration und Regelveröffentlichung
+gilt die [Release-Checkliste](RELEASE_CANDIDATE_2027-01-01.md). Die kleine
+Teilnehmerreparatur allein aktualisiert weder Anwesenheitsfelder noch Einladungsrechte.
+
 Dieser Test-Branch baut auf der Firebase-/Einladungs-Erweiterung auf. Er wird nicht direkt nach `main` übernommen und setzt keine bestehende Datenbank zurück. Die 17 Einheiten, Trainer-IDs, Zuordnungen, Teilnehmer, Anwesenheiten und Vorfälle bleiben erhalten. Es sind keine neuen kostenpflichtigen Dienste oder zusätzlichen Versanddienste erforderlich.
 
 ## Am Handy bedienen

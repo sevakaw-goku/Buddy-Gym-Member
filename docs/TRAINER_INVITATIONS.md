@@ -1,5 +1,10 @@
 # Trainer per E-Mail einladen – Einrichtung und Test
 
+**Aktuelle Freigabe:** Zuerst [Release-Kandidat und Umgebungsabgrenzung](RELEASE_CANDIDATE_2027-01-01.md)
+beachten. Preview und Production enthalten derzeit dieselbe Firebase-ID; die
+ausgelieferte Production ist noch eine lokale Demo. Die nachfolgenden
+Einrichtungsschritte sind vorbereitet und keine aktuelle Veröffentlichungsfreigabe.
+
 Die Erweiterung baut auf `feature/training-trainers-firebase` auf. Keine Änderungen wurden nach `main` übernommen, kein produktives Vercel-Deployment und keine Firebase-/E-Mail-Ressourcen wurden durch die Implementierung aktiviert. Alle Einladungs- und Kontotests verwenden ausschliesslich Testdaten.
 
 ## Lösung und mögliche Kosten – vor Aktivierung lesen

@@ -1,5 +1,8 @@
 # BUDDY GYM Trainer-App
 
+Release-Kandidat zum 01.01.2027: [Status, Test-/Produktionskonfiguration und nächster Dot-Auftrag](docs/RELEASE_CANDIDATE_2027-01-01.md) · [kurze Go-Live-Checkliste](docs/GO_LIVE_CHECKLIST.md).
+Der Kandidat ist nicht nach `main` übernommen. Das vorhandene Firebase-Projekt bleibt Testbetrieb; die aktuelle Production ist weiterhin die lokale Demo.
+
 Mobile Coach-Version: [Kontaktbuch, Gürtel, Statistiken und Rangliste](docs/MOBILE_ROSTER_AND_STATISTICS.md). Dunkelblau, für Handys optimiert; E-Mail-/Passwort-Anmeldung bleibt pro Gerät gespeichert.
 
 Trainer per E-Mail einladen: [Einrichtung, Kosten und Testablauf](docs/TRAINER_INVITATIONS.md). Privilegierte Trainer-/Rollenänderungen laufen in dieser Version über die Vercel-Serverfunktion; eine manuelle UID-Eingabe in der Web-App ist für Firebase-Konten nicht mehr vorgesehen.
@@ -19,7 +22,7 @@ npm run test:ui
 npm run test:rules
 ```
 
-Die Browsertests nutzen standardmässig `/usr/bin/chromium`. Alternativ `CHROMIUM_PATH` auf einen installierten Chromium-Browser setzen. Die Emulator-Prüfung verwendet das lokale Projekt `demo-buddy-gym`, niemals ein echtes Firebase-Projekt. Der erste Start lädt den Firestore-Emulator herunter.
+Die Chromium-Browsertests nutzen lokal standardmässig `/usr/bin/chromium`. Alternativ `CHROMIUM_PATH` auf einen installierten Chromium-Browser setzen. Die vollständige Suite prüft auch WebKit: `npx playwright install --with-deps chromium webkit`. Ohne lokales WebKit gezielt `npm run test:ui -- --project=desktop --project=mobile --project=tablet` ausführen. Die Emulator-Prüfung verwendet das lokale Projekt `demo-buddy-gym`, niemals ein echtes Firebase-Projekt. Der erste Start lädt den Firestore-Emulator herunter.
 
 Ohne Firebase-Konfiguration: isolierter **lokaler Testmodus**, Schlüssel `buddy-gym-v2-test`. Keine gemeinsamen Daten und kein produktiver Zugriffsschutz. Bei unvollständiger Firebase-Konfiguration wird der Zugriff gesperrt, statt unbemerkt lokal zu speichern. Kein Emulator-Modus im Produktionsbuild.
 
@@ -45,7 +48,7 @@ Alte Beispielwerte können manuell bearbeitet worden sein. Deshalb werden sie ni
 Es wurden durch diese Änderung **keine Firebase-Ressourcen und kein kostenpflichtiger Dienst aktiviert**. E-Mail/Passwort-Anmeldung und Cloud Firestore funktionieren innerhalb der kostenlosen Spark-Kontingente. Spark hat Nutzungslimits, keine unbegrenzte Nutzung; bei Überschreitung können Zugriffe ausfallen. Keine Cloud Functions, keine SMS-Anmeldung, kein Cloud Storage und keine kostenpflichtigen APIs erforderlich. Firebase Analytics wird nicht eingebunden.
 
 1. In der Firebase Console ein eigenes **Testprojekt im Spark-Tarif** anlegen. Keine Abrechnungsverknüpfung, kein Upgrade auf Blaze.
-2. Eine Web-App registrieren. Unter Authentication nur **E-Mail/Passwort** aktivieren; öffentliche Selbstregistrierung ist in der App nicht vorhanden und allein kein Zugriff. Accounts werden administrativ in der Console angelegt.
+2. Eine Web-App registrieren. Unter Authentication nur **E-Mail/Passwort** aktivieren; öffentliche Selbstregistrierung ist in der App nicht vorhanden und allein kein Zugriff. Nur der erste Administrator wird administrativ eingerichtet; weitere Trainer erhalten eine serverseitig geprüfte Einladung. Bestehende Konten und Freigaben beibehalten.
 3. Cloud Firestore im Produktionsmodus anlegen; eine passende europäische Region wählen. Die Testmodus-Regeln `allow read, write: if true` dürfen nie verwendet werden.
 4. `firestore.rules` in der Console veröffentlichen, **bevor** die App mit dem Projekt verbunden wird. Alternativ mit einer lokal angemeldeten Firebase CLI: `npx firebase deploy --only firestore:rules --project DEINE_TESTPROJEKT_ID`. Vorher `npm run test:rules` ausführen. Keine Datenbank oder Hosting-Deployments erforderlich.
 5. Die vier öffentlichen Web-Konfigurationswerte aus `.env.example` lokal in `.env.local` oder in Vercel hinterlegen. Diese Werte sind keine Zugriffsberechtigung. Niemals Service-Account-Schlüssel, private Schlüssel oder Admin-SDK-Zugangsdaten als `VITE_*` speichern.

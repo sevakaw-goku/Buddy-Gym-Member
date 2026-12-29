@@ -103,25 +103,13 @@ werden; die Teilnehmerreparatur ersetzt diesen Schritt nicht.
 
 ## Kopierfertiger Auftrag an Dot
 
-> Bitte prüfe ausschliesslich die Buddy-Gym-Testversion. Repository:
+> Bitte führe den vollständigen Dot-Auftrag in
+> `docs/RELEASE_CANDIDATE_2027-01-01.md` aus, Repository
 > https://github.com/sevakaw-goku/Buddy-Gym-Member, Branch
-> `feature/release-candidate-2027-01-01`. Lies zuerst diese Anleitung und
-> `docs/RELEASE_CANDIDATE_2027-01-01.md`.
->
-> Das bestätigte Projekt ist `buddy-gym-trainer-app`, Firestore `(default)`.
-> Sichere den veröffentlichten Regeltext lesend und vergleiche ihn mit
-> `tests/fixtures/firestore-pr3-live-baseline.rules`. Prüfe den abgeschlossenen,
-> erfolgreichen GitHub-Actions-Lauf des aktuellen Release-Commits. Der geprüfte
-> Gesamttext für die reine Teilnehmerreparatur liegt unter
-> `docs/firestore-pr3-members-only.rules`. Zeige den Diff: Ausschliesslich
-> `match /members/{id}` darf sich ändern. Auch einen eventuell fehlenden letzten
-> Zeilenumbruch des Live-Exports erhalten. Bei anderen Abweichungen stoppen.
->
-> Prüfe ausserdem lesend die Preview-Konfiguration für Auth-Domain, Web-/Admin-
-> Projektzuordnung, exakten `APP_ORIGIN`, Einladungsserver und Versandbereitschaft.
-> Keine Geheimnisse ausgeben. Preview und Production verwenden derzeit dieselbe
-> Firebase-ID; Production ist noch die lokale Demo. Daher nichts nach main
-> übernehmen, keine produktiven Variablen ändern, keine Regeln veröffentlichen,
-> keinen echten Versand aktivieren und keine bestehenden Daten/Rollen ändern.
-> Melde die fehlenden Einstellungen aus der Release-Checkliste konkret zurück.
-> Ein Freigabetext für eine spätere Veröffentlichung wird separat vorbereitet.
+> `feature/release-candidate-2027-01-01`.
+> Veröffentliche die reine Teilnehmerreparatur nur nach den dort genannten
+> Identitäts-, Basis-, CI- und Abgrenzungsprüfungen, ausschliesslich im bestätigten
+> Testprojekt `buddy-gym-trainer-app`, Firestore `(default)`. Erhalte jedes Byte
+> ausserhalb von `match /members/{id}` und den bestehenden letzten Zeilenumbruch.
+> Vorhandene Daten und Rollen sowie Vercel-Production bleiben unverändert.
+> Prüfe die übrige Server-/Versandkonfiguration zunächst nur lesend.
