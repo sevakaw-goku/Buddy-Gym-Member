@@ -7,6 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && tsc -p tsconfig.server.json && vite build",
     "preview": "vite preview --host 0.0.0.0",
+    "audit:runtime": "npm audit --omit=dev",
     "test": "node --experimental-strip-types tests/model.test.ts && node --experimental-strip-types tests/statistics.test.ts && node --experimental-strip-types tests/release.test.ts",
     "test:ui": "playwright test",
     "test:rules": "firebase emulators:exec --only firestore --project demo-buddy-gym \"node --experimental-strip-types tests/rules.test.ts && node --experimental-strip-types tests/member-permissions.test.ts\"",
@@ -15,14 +16,14 @@
     "test:integration": "firebase emulators:exec --only auth,firestore --project demo-buddy-gym \"playwright test -c playwright.integration.config.ts\""
   },
   "dependencies": {
-    "firebase": "^12.4.0",
-    "firebase-admin": "^13.6.0",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^5.0.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.56.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
@@ -33,6 +34,6 @@
     "vite": "^7.2.0"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.12.0"
   }
 }

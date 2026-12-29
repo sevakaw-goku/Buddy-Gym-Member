@@ -2,6 +2,7 @@ import { chromium, defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/integration',
   workers: 1,
+  maxFailures: process.env.CI ? 1 : undefined,
   projects: [
     {
       name: 'phone',

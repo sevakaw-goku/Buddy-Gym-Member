@@ -11,10 +11,11 @@ React 19, TypeScript und Vite. Trainingsplan, zentrale Teilnehmer, einheitenspez
 
 ## Start und Prüfungen
 
-Node.js 22.12+ oder 24 LTS und npm, für Firebase-Emulatoren zusätzlich Java 21.
+Node.js **24.12+ (24 LTS)** und npm, für Firebase-Emulatoren zusätzlich Java 21. Der aktualisierte Firebase-Regeltest benötigt Node 24; die CI nutzt denselben Hauptstand.
 
 ```sh
 npm ci
+npm run audit:runtime
 npm run dev
 npm run build
 npm test

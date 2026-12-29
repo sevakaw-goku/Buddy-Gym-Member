@@ -48,6 +48,14 @@ Bildschirmtastatur und Home-Indikator.
    Modus und ein separates, übereinstimmendes Web-/Admin-Projekt ab. Preview und
    lokale Entwicklung bleiben im Testmodus. Tests prüfen die Sperren und den
    ausdrücklich zulässigen getrennten Produktionsfall mit Platzhaltern.
+5. **Veraltete Abhängigkeiten:** Die Laufzeitprüfung meldete anfangs 16 betroffene
+   Pakete, darunter Meldungen mit hoher und kritischer Einstufung. Firebase Web
+   SDK 13.5.1, Admin SDK 14.7.0 und gezielte kompatible Unterabhängigkeitsupdates
+   beseitigen die gemeldeten Laufzeitbefunde. `npm run audit:runtime` meldet danach
+   0 bekannte Probleme und ist Teil der CI. Das ist eine Prüfung der bekannten
+   npm-Meldungen für Laufzeitpakete, kein allgemeiner Sicherheitsbeweis.
+   Der kompatible Regeltester 6.0.0 benötigt Node 24.12+; lokal und in der CI
+   wird Node 24 LTS verwendet. Keine Dienste oder Firebase-Tarife ändern sich.
 
 ## Zwei unterschiedliche Regeldateien – unterschiedliche Zwecke
 
