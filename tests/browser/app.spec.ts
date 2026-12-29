@@ -180,6 +180,10 @@ test('central participants, separate parallel attendance, history edit after tra
   ).toBeVisible();
   await nav(page, 'Vorfälle');
   await page.getByRole('button', { name: 'Vorfall melden' }).click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Teilnehmer', { exact: true })
+    .selectOption({ label: 'Test Alice' });
   await page.getByLabel('Beschreibung').fill('Test incident only');
   await page
     .getByRole('dialog')

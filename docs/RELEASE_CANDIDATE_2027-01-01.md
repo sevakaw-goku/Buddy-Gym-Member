@@ -56,6 +56,10 @@ Bildschirmtastatur und Home-Indikator.
    npm-Meldungen für Laufzeitpakete, kein allgemeiner Sicherheitsbeweis.
    Der kompatible Regeltester 6.0.0 benötigt Node 24.12+; lokal und in der CI
    wird Node 24 LTS verwendet. Keine Dienste oder Firebase-Tarife ändern sich.
+6. **Teilnehmerauswahl im Vorfall:** Die Auswahl hat jetzt eine eindeutige
+   zugängliche Bezeichnung. Die erweiterte Browserprüfung kann damit dieselbe
+   Auswahl wie ein Coach ausführen, statt an einer aus Optionsnamen zusammengesetzten
+   Beschriftung hängen zu bleiben.
 
 ## Zwei unterschiedliche Regeldateien – unterschiedliche Zwecke
 

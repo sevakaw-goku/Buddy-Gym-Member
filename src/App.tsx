@@ -1903,6 +1903,7 @@ function Editor({
                 Teilnehmer
                 <select
                   name="member"
+                  aria-label="Teilnehmer"
                   defaultValue={i?.member ?? 'Allgemein / ohne Teilnehmer'}
                 >
                   <option>Allgemein / ohne Teilnehmer</option>

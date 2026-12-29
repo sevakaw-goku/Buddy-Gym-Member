@@ -30,6 +30,7 @@ export default defineConfig({
     },
   ],
   use: {
+    actionTimeout: 15000,
     locale: 'de-CH',
     timezoneId: 'Europe/Zurich',
     baseURL: 'http://127.0.0.1:4174',
