@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/ensure-jwks-compat.mjs",
+    "prebuild": "node scripts/ensure-jwks-compat.mjs --check",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && tsc -p tsconfig.server.json && vite build",
     "preview": "vite preview --host 0.0.0.0",
@@ -38,6 +40,6 @@
     "vite": "^7.2.0"
   },
   "engines": {
-    "node": ">=24.12.0"
+    "node": "24.x"
   }
 }

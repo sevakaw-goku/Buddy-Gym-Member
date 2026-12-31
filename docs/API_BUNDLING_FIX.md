@@ -1,5 +1,9 @@
 # Preview-API: Modul-Bundling und Kaltstart
 
+Aktuelle Folgekorrektur: [Node-/JWKS-Kompatibilität](NODE_MODULE_COMPATIBILITY.md).
+Der dort dokumentierte ESM-Ladefehler ist zusätzlich zur hier erledigten
+TS-/JS-Importkorrektur aufgetreten. Der neue Artefakttest prüft beide Runtime-Modi.
+
 ## Ursache und Korrektur
 
 RC `178a58d` konnte auf Vercel gebaut werden, aber die API startete nicht:

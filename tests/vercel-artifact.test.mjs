@@ -10,6 +10,16 @@ import { glob } from '@vercel/build-utils';
 
 test('Vercel production artifact cold-starts without TypeScript sources or Firebase credentials', async () => {
   const root = process.cwd();
+  const endpoints = Object.keys(
+    await glob('api/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}', root),
+  )
+    .filter((name) => !/\.d\.(?:ts|mts|cts)$/.test(name))
+    .sort();
+  assert.deepEqual(
+    endpoints,
+    ['api/invitations.ts'],
+    'Every new server endpoint needs a cold-start contract.',
+  );
   const files = await glob(
     '{api/**,server/**,package.json,package-lock.json,tsconfig*.json}',
     root,
@@ -29,8 +39,10 @@ test('Vercel production artifact cold-starts without TypeScript sources or Fireb
   });
   // A sibling directory cannot fall back to this repository's sources/node_modules.
   const isolated = await mkdtemp(join(dirname(root), '.buddy-api-artifact-'));
+  const reports = [];
   try {
     assert.equal(output.handler, 'api/invitations.js');
+    assert.equal(output.runtime, 'nodejs24.x');
     assert.ok(output.files['server/http.js']);
     assert.ok(!output.files['server/http.ts']);
     for (const [name, file] of Object.entries(output.files)) {
@@ -44,7 +56,16 @@ test('Vercel production artifact cold-starts without TypeScript sources or Fireb
       `
       import assert from 'node:assert/strict';
       import { writeFileSync } from 'node:fs';
+      import { createRequire } from 'node:module';
       const { default: handler } = await import('./api/invitations.js');
+      const require = createRequire(import.meta.url);
+      const { retrieveSigningKeys } = require('jwks-rsa/src/utils.js');
+      assert.deepEqual(await retrieveSigningKeys([]), []);
+      const passportProvider = require('jwks-rsa').passportJwtSecret({jwksUri:'https://example.invalid/not-requested'});
+      await new Promise((resolve,reject) => passportProvider({},'not-a-jwt',(error,key) => {
+        try { assert.equal(error,null); assert.equal(key,null); resolve(); }
+        catch (err) { reject(err); }
+      }));
       const invoke = async (method, origin) => {
         let status, data;
         const headers = {};
@@ -68,28 +89,66 @@ test('Vercel production artifact cold-starts without TypeScript sources or Fireb
       assert.equal(missingSdk.data.code, 'not-configured');
       const wrongOrigin = await invoke('POST', 'https://wrong.example.com');
       assert.equal(wrongOrigin.status, 403);
-      writeFileSync('probe-result.json', JSON.stringify({get: get.status,
+      writeFileSync(process.argv[2], JSON.stringify({node: process.version,
+        requireModule: process.features.require_module, http: {get: get.status,
         missingOrigin: missingOrigin.status, missingSdk: missingSdk.status,
-        wrongOrigin: wrongOrigin.status}));
+        wrongOrigin: wrongOrigin.status}}));
     `,
     );
-    const child = spawnSync(process.execPath, ['probe.mjs'], {
-      cwd: isolated,
-      encoding: 'utf8',
-      timeout: 30000,
-      // No inherited tokens, SDK keys, emulator settings, or custom module loaders.
-      env: { PATH: process.env.PATH, TZ: 'UTC' },
-    });
-    assert.equal(child.status, 0, child.stderr || String(child.error));
-    // A successful exit alone must never be counted as proof that the probe ran.
-    assert.deepEqual(
-      JSON.parse(await readFile(join(isolated, 'probe-result.json'), 'utf8')),
-      {
+    for (const [mode, flags] of [
+      ['default', []],
+      [
+        'restricted',
+        [
+          '--no-experimental-require-module',
+          '--no-experimental-detect-module',
+          '--no-experimental-strip-types',
+        ],
+      ],
+    ]) {
+      const resultFile = `probe-result-${mode}.json`;
+      const child = spawnSync(
+        process.execPath,
+        [...flags, 'probe.mjs', resultFile],
+        {
+          cwd: isolated,
+          encoding: 'utf8',
+          timeout: 30000,
+          // No inherited tokens, SDK keys, emulator settings, or custom module loaders.
+          env: { PATH: process.env.PATH, TZ: 'UTC' },
+        },
+      );
+      assert.equal(
+        child.status,
+        0,
+        mode + ': ' + (child.stderr || String(child.error)),
+      );
+      // A successful exit alone must never be counted as proof that the probe ran.
+      const result = JSON.parse(
+        await readFile(join(isolated, resultFile), 'utf8'),
+      );
+      assert.match(result.node, /^v24\./);
+      assert.equal(result.requireModule, mode === 'default');
+      assert.deepEqual(result.http, {
         get: 405,
         missingOrigin: 503,
         missingSdk: 503,
         wrongOrigin: 403,
-      },
+      });
+      reports.push({ mode, flags, ...result });
+    }
+    await mkdir(join(root, 'work'), { recursive: true });
+    await writeFile(
+      join(root, 'work/vercel-artifact-report.json'),
+      JSON.stringify(
+        {
+          runtime: output.runtime,
+          endpoints,
+          probes: reports,
+        },
+        null,
+        2,
+      ),
     );
   } finally {
     await rm(isolated, { recursive: true, force: true });

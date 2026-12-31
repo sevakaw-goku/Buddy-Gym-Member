@@ -1,0 +1,19 @@
+--- jwks-rsa@4.1.0/src/utils.js
++++ jwks-rsa@4.1.0/src/utils.js
+@@ -1 +0,0 @@
+-const jose = require('jose');
+@@ -35,0 +35 @@
++  const jose = await import('jose');
+--- jwks-rsa@4.1.0/src/integrations/passport.js
++++ jwks-rsa@4.1.0/src/integrations/passport.js
+@@ -1 +0,0 @@
+-const jose = require('jose');
+@@ -30 +29,7 @@
+-  return function secretProvider(req, rawJwtToken, cb) {
++  return async function secretProvider(req, rawJwtToken, cb) {
++    let jose;
++    try {
++      jose = await import('jose');
++    } catch (err) {
++      return cb(err, null);
++    }

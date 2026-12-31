@@ -1,6 +1,6 @@
 # BUDDY GYM Trainer-App
 
-Aktuelle Priorität: [Vercel-API-Bundling korrigieren und echte Preview prüfen](docs/API_BUNDLING_FIX.md).
+Aktuelle Priorität: [Node-/JWKS-Ladefehler beheben und echten Preview-Kaltstart prüfen](docs/NODE_MODULE_COMPATIBILITY.md). Die frühere [TS-/JS-Bundlingkorrektur](docs/API_BUNDLING_FIX.md) bleibt erhalten.
 
 Aktueller Status: [Teilnehmerreparatur erledigt; Go-/No-Go und ausführbarer Yamchu-Auftrag](docs/RELEASE_READINESS.md).
 
@@ -89,7 +89,7 @@ Nach Review und Merge dieses Feature-Branches in `main` kann das bestehende Verc
 | Framework | Vite |
 | Build | `npm run build` |
 | Ausgabe | `dist` |
-| Node | 22.12+ oder 24 LTS |
+| Node | 24.x (CI und Server-Runtime) |
 
 Für einen Firebase-Testbetrieb die vier `VITE_FIREBASE_*`-Variablen im **bestehenden** Vercel-Projekt für die gewünschte Umgebung eintragen und einen neuen Build auslösen. Variablen werden beim Build eingebunden. Kein neues Vercel-Projekt nötig. Für Preview-Deployments ein separates Firebase-Testprojekt verwenden und die Preview-Domain freigeben. Ohne Variablen bleibt es ein lokaler Testmodus im jeweiligen Browser.
 

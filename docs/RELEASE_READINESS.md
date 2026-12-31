@@ -1,5 +1,10 @@
 # Release-Entscheidung – Stand 31.12.2026
 
+Aktuelle API-Startkorrektur und gezielter Yamchu-Prüfauftrag:
+[Node 24, JWKS/JOSE und isolierte Vercel-Kaltstarts](NODE_MODULE_COMPATIBILITY.md).
+Die konkreten Commit-/CI-/Preview-Ergebnisse stehen in PR #7. Ein geschütztes
+HTTP 401 ersetzt keinen Nachweis von GET 405 in der echten Preview.
+
 > **Neue bestätigte Blocker:** Der API-Modulfehler von RC 178a58d sowie die
 > tatsächlich fehlenden Server-/Mailvariablen sind jetzt bekannt.
 > [Aktuelle Korrektur, Artefakt-/Live-API-Test und Yamchu-Auftrag](API_BUNDLING_FIX.md).
