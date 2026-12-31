@@ -2,8 +2,9 @@
 
 Release-Kandidat: `feature/release-candidate-2027-01-01`.
 Der freizugebende Stand ist **ein konkreter Commit mit vollständig grünem CI-Lauf**,
-nicht automatisch jeder spätere Branch-Stand. [Details und Dot-Auftrag](RELEASE_CANDIDATE_2027-01-01.md).
+nicht automatisch jeder spätere Branch-Stand. [Aktuelle Go-/No-Go-Entscheidung und Yamchu-Auftrag](RELEASE_READINESS.md).
 
+- [x] **Teilnehmerreparatur:** durch Dot veröffentlicht; vier Live-Tests erfolgreich. Nicht wiederholen.
 - [ ] **Abnahme:** Teilnehmer ohne E-Mail, gemeinsame Gürtelhistorie, 17 Einheiten
   und parallele Dienstagstrainings, Anwesenheitskorrekturen, Trainerrollen,
   Einladung/Bestätigung, Vorfälle, Statistik und Rangliste in der Preview geprüft.
@@ -19,7 +20,7 @@ nicht automatisch jeder spätere Branch-Stand. [Details und Dot-Auftrag](RELEASE
 - [ ] **Versand freigegeben:** tatsächlicher Zustelltest mit genehmigtem Testkonto;
   Absenderdomain bestätigt, Free-Kontingent und Vercel-Tarif für Gym-Nutzung geprüft.
   Keine kostenpflichtigen Dienste oder Upgrades automatisch aktivieren.
-- [ ] **Regeln passend zur App:** vollständige RC-Regeln `firestore.rules` mit Server
+- [ ] **Regeln passend zur App:** nächsten Test-Regelstand `docs/firestore-test-release.rules` mit Server
   und App gemeinsam prüfen. `docs/firestore-pr3-members-only.rules` ist lediglich
   die getestete Teilnehmerreparatur und reicht nicht für die vollständige App.
 - [ ] **Freigabe:** genau diesen Commit nach ausdrücklicher Abnahme zur
@@ -31,4 +32,6 @@ nicht automatisch jeder spätere Branch-Stand. [Details und Dot-Auftrag](RELEASE
 
 Codex hat weder in `main` gemergt noch Konfiguration, veröffentlichte Regeln,
 Benutzer oder bestehende Daten geändert und keine echten E-Mails gesendet. Die
-kleine Testreparatur kann Dot erst nach den dokumentierten Bedingungen ausführen.
+kleine Testreparatur wurde inzwischen durch Dot bestätigt abgeschlossen. Aktuell
+keine echten Einladungen versenden; die bestehende Versand-Checklistenposition
+ist eine spätere Freigabe und kein Auftrag zur Aktivierung.

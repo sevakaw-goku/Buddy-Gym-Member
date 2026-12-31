@@ -1,5 +1,10 @@
 # BUDDY GYM – Release-Kandidat für den 01.01.2027
 
+> **Aktualisierung 31.12.2026:** Dot hat die Teilnehmerreparatur abgeschlossen;
+> alle vier Teilnehmer-Live-Tests waren erfolgreich. Nicht erneut durchführen.
+> Massgeblich für den nächsten Auftrag ist [RELEASE_READINESS.md](RELEASE_READINESS.md).
+
+
 Arbeitsstand: `feature/release-candidate-2027-01-01`, aufbauend auf den PRs
 #3–#6. Ein zusammengefasster Draft-PR gegen `main` macht den gesamten Kandidaten
 prüfbar; er ist keine Merge- oder Veröffentlichungsfreigabe. Die verbindliche
@@ -129,14 +134,11 @@ Ein künstlicher privater Testwert darf dabei nicht im Browser-Bundle erscheinen
 1. **Technische Vorbereitung:** grüner Build und vollständige CI für den konkreten
    Release-Commit, konsolidierter Draft-PR und diese Checkliste. Keine Änderungen
    an `main`, echten Datensätzen oder Rollen.
-2. **Gezielte Testreparatur:** Dot bestätigt Testprojekt, unveränderte PR-#3-Basis,
-   grüne CI und weiterhin lokale Production-Demo. Nur unter diesen Bedingungen
-   kann die im Auftrag vorgesehene reine Teilnehmerreparatur veröffentlicht und
-   mit neuen fiktiven Personen geprüft werden. Für den vollständigen Preview-
-   Umstieg zuerst Server-/Versandbereitschaft feststellen; das ist eine getrennte
-   Änderung des Gesamtregelstands, keine beiläufige Erweiterung der Reparatur.
-3. **Bis spätestens 31.12.:** genehmigten Versand mit fiktiven Testkonten und die
-   vollständigen Kernabläufe in der echten Preview abnehmen. Bestehende
+2. **Teilnehmerreparatur abgeschlossen:** Vier Live-Tests sind erfolgreich.
+   Nun gelten die Voraussetzungen und der Regel-Gesamttext aus
+   `RELEASE_READINESS.md`, der den reparierten Teilnehmerblock unverändert erhält.
+3. **Bis spätestens 31.12.:** erlaubte Kernabläufe in der echten Preview prüfen;
+   Einladungen und E-Mail-Bestätigung ausschliesslich im Emulator, ohne echten Versand. Bestehende
    Teilnehmer/Administratorrollen dabei nicht als Testobjekte verändern.
 4. **Kontrollierter Livegang am 01.01.:** nur nach erledigter
    [Go-Live-Checkliste](GO_LIVE_CHECKLIST.md) und expliziter Freigabe. Getrenntes
@@ -152,44 +154,8 @@ Ein künstlicher privater Testwert darf dabei nicht im Browser-Bundle erscheinen
 Der Termin ist an die noch offene externe Einrichtung und Abnahme gebunden;
 ein grüner Emulator-Test allein ist keine Produktionsfreigabe.
 
-## Kopierfertiger nächster Auftrag an Dot
+## Nächster Auftrag
 
-> Bitte erledige die gezielte Testreparatur und Betriebsprüfung für den Buddy-Gym-
-> Release-Kandidaten. Lies im Repository
-> https://github.com/sevakaw-goku/Buddy-Gym-Member auf Branch
-> `feature/release-candidate-2027-01-01` die Dateien
-> `docs/RELEASE_CANDIDATE_2027-01-01.md`, `docs/FIRESTORE_MEMBER_PERMISSION_FIX.md`
-> und `docs/GO_LIVE_CHECKLIST.md`.
->
-> Bestätige Firebase `buddy-gym-trainer-app`, Datenbank `(default)`, und sichere
-> den veröffentlichten Text. Er muss PR #3 bei 0c92e05 entsprechen, allein der
-> letzte Zeilenumbruch darf abweichen. Bestätige den grünen CI-Lauf des konkreten
-> Release-Commits und dass Production weiterhin die lokale Demo cc707b64 ist,
-> die trotz gleicher konfigurierter Firebase-ID keine Firebase-Daten nutzt.
-> Falls eine dieser Abgrenzungen nicht stimmt, nichts veröffentlichen.
->
-> Nur wenn alle Bedingungen erfüllt sind, veröffentliche im Testprojekt die
-> bereits beauftragte reine Teilnehmerkorrektur aus
-> `docs/firestore-pr3-members-only.rules`. Der Diff muss ausschliesslich
-> `match /members/{id}` betreffen. Einen eventuell fehlenden letzten Zeilenumbruch
-> der Live-Datei erhalten. Nicht die vollständigen RC-Regeln beiläufig einsetzen.
-> Prüfe danach mit dem bestehenden aktiven Konto und nur neu angelegten,
-> eindeutig fiktiven Testpersonen Speichern ohne Gürtel, Speichern mit violettem
-> Gürtel/Datum 2024-08-01 und Namens-/Gürteländerung samt erhaltener Historie.
-> Bestehende Personen und Rollen nicht verändern; inaktive/unbestätigte Konten
-> sind durch die Emulator-Tests abgedeckt. Melde Diff, Projekt, Regelversion und
-> Testresultate; bei abweichendem Ausgangstext stoppen.
->
-> Prüfe zusätzlich ausschliesslich lesend: bestehender Administrator aktiv/admin
-> und E-Mail bestätigt, Web-/Admin-Projektzuordnung, tatsächliche Preview-Origin
-> im Vergleich zu `APP_ORIGIN`, Firebase Authorized domains, Vorhandensein der
-> Servervariablen und Versandstatus. Private Schlüssel, API-Schlüssel und Tokens
-> nicht ausgeben. Prüfe, ob Resend samt bestätigter Absenderdomain und freigegebenem
-> Free-Tarif bereits eingerichtet ist; nichts aktivieren oder versenden.
->
-> Keine Vercel-Variablen ändern, kein Merge/Deployment und keine bestehenden
-> Konten/Rollen/Daten ändern. Melde je Betriebsprüfpunkt «vorhanden und passend»,
-> «abweichend» oder «nicht geprüft» mit konkreter Begründung. Bereite daraus den
-> kleinsten Preview-Auftrag für die vollständige App vor. Dafür ist der separat
-> getestete Gesamttext `firestore.rules` des Release-Commits erforderlich;
-> die kleine Teilnehmerreparatur behebt noch keine Anwesenheits-/Einladungsfelder.
+Die frühere Teilnehmerreparatur ist abgeschlossen. Verwende ausschliesslich den
+aktuellen [Yamchu-Auftrag mit Go-/No-Go-Kriterien](RELEASE_READINESS.md).
+Keine alten Reparatur- oder Versandaufträge erneut ausführen.

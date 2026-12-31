@@ -50,9 +50,10 @@ before(async () => {
     firestore: {
       host: '127.0.0.1',
       port: 8185,
-      rules: readFileSync('firestore.rules', 'utf8'),
+      rules: readFileSync(process.argv[2] ?? 'firestore.rules', 'utf8'),
     },
   });
+  await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     for (const [id, role, active] of [

@@ -1,5 +1,10 @@
 # Teilnehmer speichern: gezielte Firestore-Korrektur
 
+> **Aktualisierung 31.12.2026:** Dot hat die Teilnehmerreparatur abgeschlossen;
+> alle vier Teilnehmer-Live-Tests waren erfolgreich. Nicht erneut durchführen.
+> Massgeblich für den nächsten Auftrag ist [RELEASE_READINESS.md](RELEASE_READINESS.md).
+
+
 ## Stand und nachgewiesener Mechanismus
 
 Die App in `feature/mobile-roster-belt-statistics` erzeugt neue Teilnehmer in
@@ -101,15 +106,8 @@ bestehende Einschränkung bestätigt. Für die vollständige App muss der separa
 geprüfte aktuelle Release-Regelstand mit dem Server und der App abgestimmt
 werden; die Teilnehmerreparatur ersetzt diesen Schritt nicht.
 
-## Kopierfertiger Auftrag an Dot
+## Nächster Auftrag
 
-> Bitte führe den vollständigen Dot-Auftrag in
-> `docs/RELEASE_CANDIDATE_2027-01-01.md` aus, Repository
-> https://github.com/sevakaw-goku/Buddy-Gym-Member, Branch
-> `feature/release-candidate-2027-01-01`.
-> Veröffentliche die reine Teilnehmerreparatur nur nach den dort genannten
-> Identitäts-, Basis-, CI- und Abgrenzungsprüfungen, ausschliesslich im bestätigten
-> Testprojekt `buddy-gym-trainer-app`, Firestore `(default)`. Erhalte jedes Byte
-> ausserhalb von `match /members/{id}` und den bestehenden letzten Zeilenumbruch.
-> Vorhandene Daten und Rollen sowie Vercel-Production bleiben unverändert.
-> Prüfe die übrige Server-/Versandkonfiguration zunächst nur lesend.
+Die frühere Teilnehmerreparatur ist abgeschlossen. Verwende ausschliesslich den
+aktuellen [Yamchu-Auftrag mit Go-/No-Go-Kriterien](RELEASE_READINESS.md).
+Keine alten Reparatur- oder Versandaufträge erneut ausführen.

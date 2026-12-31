@@ -26,6 +26,7 @@ const legacy = readFileSync(
   'utf8',
 );
 const current = readFileSync('firestore.rules', 'utf8');
+const nextRelease = readFileSync('docs/firestore-test-release.rules', 'utf8');
 const replacement = readFileSync(
   'docs/firestore-members-replacement.rules',
   'utf8',
@@ -54,6 +55,17 @@ const member = (id: string, bjjBelt: Member['bjjBelt'] = null): Member => ({
   revision: 0,
   bjjBelt,
   beltHistory: [],
+});
+
+test('next test release keeps the already repaired member block byte-identical and matches the RC elsewhere', () => {
+  assert.equal(memberSection(nextRelease).block, memberSection(patched).block);
+  const globalBelt = current
+    .split('\n')
+    .find((line) => line.trim().startsWith('function belt(v)'))!;
+  const expected = current
+    .replace(globalBelt + '\n', '')
+    .replace(memberSection(current).block, memberSection(patched).block);
+  assert.equal(nextRelease, expected);
 });
 
 // Exercise the browser's actual validation, get/set transaction and revision 0 -> 1.
@@ -98,6 +110,7 @@ for (const [name, rules] of [
   ['live PR3 baseline rules', legacy],
   ['live PR3 rules with only members replaced', patched],
   ['current mobile branch rules', current],
+  ['next test release with previously repaired members preserved', nextRelease],
 ] as const) {
   describe(name, () => {
     let env: RulesTestEnvironment;
@@ -184,7 +197,7 @@ for (const [name, rules] of [
       );
     });
 
-    if (rules !== current) {
+    if (rules === legacy || rules === patched) {
       test('members-only fix preserves PR3 paired administrator grants and self-change protection', async () => {
         const admin = client('admin');
         const batch = writeBatch(admin);

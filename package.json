@@ -10,10 +10,10 @@
     "audit:runtime": "npm audit --omit=dev",
     "test": "node --experimental-strip-types tests/model.test.ts && node --experimental-strip-types tests/statistics.test.ts && node --experimental-strip-types tests/release.test.ts",
     "test:ui": "playwright test",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-buddy-gym \"node --experimental-strip-types tests/rules.test.ts && node --experimental-strip-types tests/member-permissions.test.ts\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-buddy-gym \"node --experimental-strip-types tests/rules.test.ts && node --experimental-strip-types tests/member-permissions.test.ts && node --experimental-strip-types tests/rules.test.ts docs/firestore-test-release.rules\"",
     "format:check": "prettier --check src/**/*.ts src/**/*.tsx src/*.ts src/*.tsx server/*.ts api/*.ts tests/**/*.ts tests/*.ts *config*.ts",
     "test:server": "firebase emulators:exec --only auth,firestore --project demo-buddy-gym \"node --experimental-strip-types tests/server.test.ts\"",
-    "test:integration": "firebase emulators:exec --only auth,firestore --project demo-buddy-gym \"playwright test -c playwright.integration.config.ts\""
+    "test:integration": "firebase emulators:exec --config firebase.preview-test.json --only auth,firestore --project demo-buddy-gym \"playwright test -c playwright.integration.config.ts\""
   },
   "dependencies": {
     "firebase": "^13.5.1",

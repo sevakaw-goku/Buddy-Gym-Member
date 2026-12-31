@@ -330,6 +330,43 @@ test('HTTP boundary rejects anonymous mutations, cross-origin and malformed requ
   assert.equal(status, 405);
   assert.ok(data);
 });
+
+test('unauthenticated readiness probes never invoke mail delivery', async () => {
+  enabled = false;
+  deliveryFails = true;
+  const handler = invitationHandler(
+    () => service,
+    () => 'https://test.example',
+  );
+  let status = 0;
+  let result: unknown;
+  const response: Response = {
+    setHeader() {},
+    status(code) {
+      status = code;
+      return this;
+    },
+    json(value) {
+      result = value;
+    },
+  };
+  await handler({ method: 'GET', headers: {}, body: null }, response);
+  assert.equal(status, 405);
+  await handler(
+    {
+      method: 'POST',
+      headers: {
+        origin: 'https://test.example',
+        'content-type': 'application/json',
+      },
+      body: { action: 'preview', token: 'ungueltiger-diagnosetoken' },
+    },
+    response,
+  );
+  assert.equal(status, 410);
+  assert.equal((result as { code: string }).code, 'invalid-invitation');
+  assert.equal(inbox.length, 0);
+});
 test('server verifies the real Auth token and current email verification', async () => {
   const account = await user(undefined, false);
   const login = async () => {
