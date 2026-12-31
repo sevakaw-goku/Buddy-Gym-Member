@@ -11,5 +11,10 @@
     "rewriteRelativeImportExtensions": true,
     "types": ["node"]
   },
-  "include": ["api/**/*.ts", "server/**/*.ts", "tests/server.test.ts"]
+  "include": [
+    "api/**/*.ts",
+    "server/**/*.ts",
+    "tests/server.test.ts",
+    "tests/diagnostics.test.ts"
+  ]
 }

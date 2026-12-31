@@ -45,6 +45,8 @@ test('Vercel production artifact cold-starts without TypeScript sources or Fireb
     assert.equal(output.runtime, 'nodejs24.x');
     assert.ok(output.files['server/http.js']);
     assert.ok(!output.files['server/http.ts']);
+    assert.ok(output.files['server/diagnostics.js']);
+    assert.ok(!output.files['server/diagnostics.ts']);
     for (const [name, file] of Object.entries(output.files)) {
       assert.ok(!isAbsolute(name) && !name.split('/').includes('..'));
       const target = join(isolated, name);
@@ -89,10 +91,28 @@ test('Vercel production artifact cold-starts without TypeScript sources or Fireb
       assert.equal(missingSdk.data.code, 'not-configured');
       const wrongOrigin = await invoke('POST', 'https://wrong.example.com');
       assert.equal(wrongOrigin.status, 403);
+      const diagnostics = [];
+      const originalInfo = console.info;
+      console.info = (prefix, value) => {
+        if (prefix === '[BUDDY API diagnostic]') diagnostics.push(JSON.parse(value));
+      };
+      const canary = 'artifact-invalid-private-key-never-log';
+      process.env.FIREBASE_ADMIN_PROJECT_ID = 'demo-buddy-gym';
+      process.env.FIREBASE_ADMIN_CLIENT_EMAIL = 'diagnostic@example.invalid';
+      process.env.FIREBASE_ADMIN_PRIVATE_KEY = canary;
+      const invalidCredential = await invoke('POST', process.env.APP_ORIGIN);
+      console.info = originalInfo;
+      assert.equal(invalidCredential.status, 500);
+      assert.equal(invalidCredential.data.code, 'server-error');
+      assert.ok(diagnostics.some(e => e.phase === 'credential-parse' && e.result === 'error' && e.code === 'app/invalid-credential'));
+      assert.ok(!diagnostics.some(e => e.phase === 'firestore-preview-read'));
+      assert.ok(!JSON.stringify(diagnostics).includes(canary));
+      assert.ok(!JSON.stringify(invalidCredential).includes(canary));
       writeFileSync(process.argv[2], JSON.stringify({node: process.version,
         requireModule: process.features.require_module, http: {get: get.status,
         missingOrigin: missingOrigin.status, missingSdk: missingSdk.status,
-        wrongOrigin: wrongOrigin.status}}));
+        wrongOrigin: wrongOrigin.status, invalidCredential: invalidCredential.status},
+        credentialDiagnostic: diagnostics.find(e => e.phase === 'credential-parse' && e.result === 'error')}));
     `,
     );
     for (const [mode, flags] of [
@@ -134,6 +154,12 @@ test('Vercel production artifact cold-starts without TypeScript sources or Fireb
         missingOrigin: 503,
         missingSdk: 503,
         wrongOrigin: 403,
+        invalidCredential: 500,
+      });
+      assert.deepEqual(result.credentialDiagnostic, {
+        phase: 'credential-parse',
+        result: 'error',
+        code: 'app/invalid-credential',
       });
       reports.push({ mode, flags, ...result });
     }

@@ -2,6 +2,7 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { ApiError, InvitationService, type Mailer } from './invitations.ts';
+import { diagnose } from './diagnostics.ts';
 const escape = (s: string) =>
   s.replace(
     /[&<>"']/g,
@@ -11,55 +12,63 @@ const escape = (s: string) =>
       ]!,
   );
 export function applicationOrigin() {
-  const value = process.env.APP_ORIGIN;
-  let parsed: URL;
-  try {
-    parsed = new URL(value!);
-  } catch {
-    throw new ApiError(
-      503,
-      'not-configured',
-      'Die Einladungsfunktion ist noch nicht eingerichtet.',
-    );
-  }
-  if (parsed.protocol !== 'https:' || parsed.origin !== value)
-    throw new ApiError(
-      503,
-      'not-configured',
-      'Die App-Adresse ist noch nicht korrekt eingerichtet.',
-    );
-  return value!;
+  return diagnose('origin-config', () => {
+    const value = process.env.APP_ORIGIN;
+    let parsed: URL;
+    try {
+      parsed = new URL(value!);
+    } catch {
+      throw new ApiError(
+        503,
+        'not-configured',
+        'Die Einladungsfunktion ist noch nicht eingerichtet.',
+      );
+    }
+    if (parsed.protocol !== 'https:' || parsed.origin !== value)
+      throw new ApiError(
+        503,
+        'not-configured',
+        'Die App-Adresse ist noch nicht korrekt eingerichtet.',
+      );
+    return value!;
+  });
 }
 export function service() {
   const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID,
     clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
     privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY;
-  if (
-    !projectId ||
-    !clientEmail ||
-    !privateKey ||
-    process.env.FIRESTORE_EMULATOR_HOST ||
-    process.env.FIREBASE_AUTH_EMULATOR_HOST ||
-    (process.env.VITE_FIREBASE_PROJECT_ID &&
-      process.env.VITE_FIREBASE_PROJECT_ID !== projectId)
-  )
-    throw new ApiError(
-      503,
-      'not-configured',
-      'Die serverseitige Firebase-Verbindung ist noch nicht eingerichtet.',
+  diagnose('firebase-config', () => {
+    if (
+      !projectId ||
+      !clientEmail ||
+      !privateKey ||
+      process.env.FIRESTORE_EMULATOR_HOST ||
+      process.env.FIREBASE_AUTH_EMULATOR_HOST ||
+      (process.env.VITE_FIREBASE_PROJECT_ID &&
+        process.env.VITE_FIREBASE_PROJECT_ID !== projectId)
+    )
+      throw new ApiError(
+        503,
+        'not-configured',
+        'Die serverseitige Firebase-Verbindung ist noch nicht eingerichtet.',
+      );
+  });
+  let app = getApps().find((a) => a.name === 'invitations');
+  if (app) diagnose('admin-app-reuse', () => app);
+  else {
+    const credential = diagnose('credential-parse', () =>
+      cert({
+        projectId: projectId!,
+        clientEmail: clientEmail!,
+        privateKey: privateKey!.replace(/\\n/g, '\n'),
+      }),
     );
-  const app =
-    getApps().find((a) => a.name === 'invitations') ??
-    initializeApp(
-      {
-        credential: cert({
-          projectId,
-          clientEmail,
-          privateKey: privateKey.replace(/\\n/g, '\n'),
-        }),
-      },
-      'invitations',
+    app = diagnose('admin-app-init', () =>
+      initializeApp({ credential }, 'invitations'),
     );
+  }
+  const db = diagnose('firestore-client-init', () => getFirestore(app));
+  const auth = diagnose('auth-client-init', () => getAuth(app));
   const mail: Mailer = {
     ready() {
       if (
@@ -94,10 +103,5 @@ export function service() {
       if (!response.ok) throw new Error('Mail delivery failed');
     },
   };
-  return new InvitationService(
-    getFirestore(app),
-    getAuth(app),
-    mail,
-    applicationOrigin(),
-  );
+  return new InvitationService(db, auth, mail, applicationOrigin());
 }

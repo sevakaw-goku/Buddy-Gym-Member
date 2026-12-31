@@ -367,6 +367,47 @@ test('unauthenticated readiness probes never invoke mail delivery', async () => 
   assert.equal((result as { code: string }).code, 'invalid-invitation');
   assert.equal(inbox.length, 0);
 });
+test('a format-valid absent invitation performs real emulator reads and never creates data or sends mail', async () => {
+  enabled = false;
+  deliveryFails = true;
+  const absentId = randomUUID();
+  const refs = [
+    db.doc(`invitations/${absentId}`),
+    db.doc(`invitationTokens/${absentId}`),
+  ];
+  for (const ref of refs) assert.equal((await ref.get()).exists, false);
+  const handler = invitationHandler(
+    () => service,
+    () => 'https://test.example',
+  );
+  let status = 0,
+    result: unknown;
+  await handler(
+    {
+      method: 'POST',
+      headers: {
+        origin: 'https://test.example',
+        'content-type': 'application/json',
+      },
+      body: { action: 'preview', token: absentId + '.' + 'A'.repeat(43) },
+    },
+    {
+      setHeader() {},
+      status(code) {
+        status = code;
+        return this;
+      },
+      json(value) {
+        result = value;
+      },
+    },
+  );
+  assert.equal(status, 410);
+  assert.equal((result as { code: string }).code, 'invalid-invitation');
+  for (const ref of refs) assert.equal((await ref.get()).exists, false);
+  assert.equal(inbox.length, 0);
+});
+
 test('server verifies the real Auth token and current email verification', async () => {
   const account = await user(undefined, false);
   const login = async () => {

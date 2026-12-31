@@ -1,5 +1,13 @@
 # Release-Entscheidung – Stand 31.12.2026
 
+> Neueste Rückmeldung: API-Start von RC `136d8be` ist live bestätigt
+> (405 `method-not-allowed`, Node v24.24.0, `requireModule=false`).
+> Admin-Secrets sind laut Yamchu nur im Test-Preview-Branch hinterlegt.
+> Ein formatgültiger nicht vorhandener Einladungstoken ergibt aber weiterhin
+> 500; Ursache offen. [Aktuelle sichere Diagnose und Prüfauftrag](SAFE_API_DIAGNOSTICS.md).
+> Diese Rückmeldung ersetzt die älteren API-Start-/Secret-Fehlstände unten.
+> Teilnehmerreparatur bleibt abgeschlossen. Keine weitere Regelveröffentlichung.
+
 Aktuelle API-Startkorrektur und gezielter Yamchu-Prüfauftrag:
 [Node 24, JWKS/JOSE und isolierte Vercel-Kaltstarts](NODE_MODULE_COMPATIBILITY.md).
 Die konkreten Commit-/CI-/Preview-Ergebnisse stehen in PR #7. Ein geschütztes

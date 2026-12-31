@@ -44,7 +44,8 @@ assert.ok(
 
 const results = [];
 for (const method of ['GET', 'POST']) {
-  // No authorization headers/cookies, no valid invitation token, no mail action.
+  // Read-only absent-invitation probe: valid shape, deliberately fictitious token.
+  // No authorization headers/cookies, no issued invitation token or mail action.
   const response = await fetch(`${origin}/api/invitations`, {
     method,
     redirect: 'manual',
@@ -54,7 +55,7 @@ for (const method of ['GET', 'POST']) {
       ? {
           body: JSON.stringify({
             action: 'preview',
-            token: 'ungueltiger-diagnosetoken',
+            token: '00000000-0000-0000-0000-000000000000.' + 'A'.repeat(43),
           }),
         }
       : {}),
@@ -68,7 +69,7 @@ for (const method of ['GET', 'POST']) {
       ? {
           configuration:
             response.status === 410
-              ? 'sdk-initializes'
+              ? 'sdk-initializes-and-firestore-readable'
               : response.status === 403
                 ? 'origin-mismatch'
                 : body.error ===

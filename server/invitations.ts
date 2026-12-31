@@ -5,6 +5,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import type { Auth, DecodedIdToken } from 'firebase-admin/auth';
+import { diagnoseAsync } from './diagnostics.ts';
 import type {
   Firestore,
   Transaction,
@@ -95,11 +96,15 @@ export class InvitationService {
   async actor(bearer: string): Promise<Actor> {
     let token: DecodedIdToken;
     try {
-      token = await this.auth.verifyIdToken(bearer, true);
+      token = await diagnoseAsync('auth-id-token-check', () =>
+        this.auth.verifyIdToken(bearer, true),
+      );
     } catch {
       return fail(401, 'unauthenticated', 'Bitte erneut anmelden.');
     }
-    const user = await this.auth.getUser(token.uid);
+    const user = await diagnoseAsync('auth-user-read', () =>
+      this.auth.getUser(token.uid),
+    );
     if (user.disabled || !user.email)
       return fail(403, 'forbidden', 'Dieses Konto hat keinen Zugriff.');
     return {
@@ -167,10 +172,12 @@ export class InvitationService {
   }
   async preview(token: unknown) {
     const t = parseToken(token);
-    const [record, secret] = await Promise.all([
-      this.db.doc(`invitations/${t.id}`).get(),
-      this.db.doc(`invitationTokens/${t.id}`).get(),
-    ]);
+    const [record, secret] = await diagnoseAsync('firestore-preview-read', () =>
+      Promise.all([
+        this.db.doc(`invitations/${t.id}`).get(),
+        this.db.doc(`invitationTokens/${t.id}`).get(),
+      ]),
+    );
     this.checkInvite(record.data(), secret.data(), t.hash);
     const inv = record.data()!;
     return {

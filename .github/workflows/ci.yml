@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run audit:runtime
       - run: npm run build
+      - run: npm run test:diagnostics
       - run: npm run test:artifact
       - uses: actions/upload-artifact@v4
         if: always()

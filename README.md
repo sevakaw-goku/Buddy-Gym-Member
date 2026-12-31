@@ -1,6 +1,6 @@
 # BUDDY GYM Trainer-App
 
-Aktuelle Priorität: [Node-/JWKS-Ladefehler beheben und echten Preview-Kaltstart prüfen](docs/NODE_MODULE_COMPATIBILITY.md). Die frühere [TS-/JS-Bundlingkorrektur](docs/API_BUNDLING_FIX.md) bleibt erhalten.
+Aktuelle Priorität: [Sichere Phasendiagnose des Preview-POST-Fehlers](docs/SAFE_API_DIAGNOSTICS.md). API-Start und Teilnehmerreparatur sind laut Yamchu erfolgreich abgenommen; nicht erneut reparieren. Die [Node-/JWKS-Korrektur](docs/NODE_MODULE_COMPATIBILITY.md) bleibt erhalten.
 
 Aktueller Status: [Teilnehmerreparatur erledigt; Go-/No-Go und ausführbarer Yamchu-Auftrag](docs/RELEASE_READINESS.md).
 

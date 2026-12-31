@@ -1,4 +1,5 @@
 import { ApiError, type InvitationService } from './invitations.ts';
+import { diagnose, diagnoseAsync, reportFailure } from './diagnostics.ts';
 export type Request = {
   method?: string;
   headers: Record<string, string | string[] | undefined>;
@@ -35,14 +36,16 @@ export function invitationHandler(
       )
         throw new ApiError(400, 'invalid-request', 'Ungültige Anfrage.');
       const body = req.body as Record<string, unknown>,
-        s = getService();
+        s = diagnose('service-init', getService);
       let result: unknown;
       if (body.action === 'preview') result = await s.preview(body.token);
       else {
         const header = req.headers.authorization;
         if (typeof header !== 'string' || !header.startsWith('Bearer '))
           throw new ApiError(401, 'unauthenticated', 'Bitte anmelden.');
-        const actor = await s.actor(header.slice(7));
+        const actor = await diagnoseAsync('auth-verification', () =>
+          s.actor(header.slice(7)),
+        );
         switch (body.action) {
           case 'invite':
             result = await s.invite(actor, body);
@@ -65,6 +68,7 @@ export function invitationHandler(
       }
       res.status(200).json(result);
     } catch (error) {
+      reportFailure('http-request', error);
       if (error instanceof ApiError)
         res
           .status(error.status)
