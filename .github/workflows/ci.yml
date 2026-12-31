@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run audit:runtime
       - run: npm run build
+      - run: npm run test:artifact
       - run: npm test
       - run: npm run test:rules
       - run: npm run test:server
@@ -37,4 +38,26 @@ jobs:
           path: |
             test-results/
             firestore-debug.log
+          retention-days: 7
+  preview-api:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/release-candidate-2027-01-01'
+    needs: checks
+    permissions:
+      contents: read
+      statuses: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run test:preview-api
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-api-result
+          path: work/preview-api-smoke.json
           retention-days: 7

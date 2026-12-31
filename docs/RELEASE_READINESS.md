@@ -1,5 +1,13 @@
 # Release-Entscheidung – Stand 31.12.2026
 
+> **Neue bestätigte Blocker:** Der API-Modulfehler von RC 178a58d sowie die
+> tatsächlich fehlenden Server-/Mailvariablen sind jetzt bekannt.
+> [Aktuelle Korrektur, Artefakt-/Live-API-Test und Yamchu-Auftrag](API_BUNDLING_FIX.md).
+> APP_ORIGIN ist branchspezifisch gespeichert, eine Identitätsprüfung blockierte
+> das Redeploy. Firebase verlangt eine Entscheidung zu Nutzungsbedingungen.
+> Keine neuen Schlüssel erzeugen. Jede weitere Regelveröffentlichung bleibt gesperrt.
+
+
 **GO für technische Prüfung des RC; NO-GO für den produktiven Livegang.**
 Der Release-Commit wird nach erfolgreicher CI im Draft-PR #7 festgehalten.
 Eine Produktionsfreigabe wird ausschliesslich separat vom Eigentümer erteilt.
@@ -123,14 +131,11 @@ Credentials noch tatsächliche E-Mail-Zustellung.
 >    RC-Preview aus. Sie verwendet keinen Firebase-ID-Token, liest keine
 >    Teilnehmerdaten und löst keine Einladungs-/Versandaktion aus. Melde nur
 >    Statuscodes und die öffentlichen Fehlercodes.
-> 5. Nur bei korrektem Testprojekt, weiterhin lokaler Production-Demo, passendem
->    Server/Origin, vollständig grüner CI und unveränderter reparierter Basis
->    darf der nächste Test-Gesamttext `docs/firestore-test-release.rules` in
->    Firebase `buddy-gym-trainer-app` → Firestore `(default)` → Regeln eingesetzt
->    werden. Vorher sichern und diffen. Der Teilnehmerblock muss unverändert
->    bleiben; bei sonstigen nicht dokumentierten Abweichungen stoppen. Keine
->    Sammlung oder Daten ändern. Die veröffentlichten Rechte werden dadurch
->    angepasst, bestehende Benutzerrollen nicht.
+> 5. **Derzeit gesperrt:** Keine weiteren Regeln veröffentlichen. Die Firebase-
+>    Console ist wegen der offenen Nutzungsbedingungen nicht erneut prüfbar.
+>    Erst nach Entscheidung des Eigentümers und einer neuen expliziten
+>    Testfreigabe den bestehenden Regel-/IAM-/Domainstand lesend neu prüfen.
+>    Die bereits erfolgreiche Teilnehmerreparatur bleibt erhalten.
 > 6. Prüfe danach in der Preview mit einem vorhandenen autorisierten **Testkonto**:
 >    Login und Neuladen, Teilnehmerliste und Statistik lesen, Trainerübersicht
 >    ohne Regelfehler, gespeicherte Anwesenheiten lesen. Weitere Schreibtests nur

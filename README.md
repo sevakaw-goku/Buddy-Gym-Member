@@ -1,5 +1,7 @@
 # BUDDY GYM Trainer-App
 
+Aktuelle Priorität: [Vercel-API-Bundling korrigieren und echte Preview prüfen](docs/API_BUNDLING_FIX.md).
+
 Aktueller Status: [Teilnehmerreparatur erledigt; Go-/No-Go und ausführbarer Yamchu-Auftrag](docs/RELEASE_READINESS.md).
 
 Release-Kandidat zum 01.01.2027: [Status, Test-/Produktionskonfiguration und nächster Dot-Auftrag](docs/RELEASE_CANDIDATE_2027-01-01.md) · [kurze Go-Live-Checkliste](docs/GO_LIVE_CHECKLIST.md).

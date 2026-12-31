@@ -8,4 +8,5 @@ playwright-report/
 test-results/
 *-debug.log
 .firebase/
+.vercel/
 work/
