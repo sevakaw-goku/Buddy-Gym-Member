@@ -44,7 +44,7 @@ Die Vercel-Anfragezuordnung gruppiert die Ereignisse; es werden keine Header
 oder benutzerseitigen Korrelationswerte in die Diagnostik übernommen.
 
 Nur exakte freigegebene Fehlercodes werden übernommen. Numerische gRPC-Codes
-werden in feste Namen übersetzt. Ausgewählte TLS-/Netzwerkcodes sowie bekannte
+werden in feste Namen übersetzt. Ausgewählte Modul-/TLS-/Netzwerkcodes sowie bekannte
 Firebase-/API-Codes sind erlaubt. Unbekanntes wird `redacted`. Die Prüfung
 verschachtelter `cause`-Objekte ist auf drei Ebenen begrenzt. Es gibt keine
 Suche nach Geheimnissen in Fehlertexten: Texte werden überhaupt nicht gelesen

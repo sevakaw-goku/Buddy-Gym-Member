@@ -62,6 +62,7 @@ test('diagnostics allow only known codes, never SDK messages, metadata or arbitr
   for (const code of [
     'app/invalid-credential',
     'auth/certificate-fetch-failed',
+    'ERR_MODULE_NOT_FOUND',
     7,
     16,
     canary,
@@ -82,6 +83,7 @@ test('diagnostics allow only known codes, never SDK messages, metadata or arbitr
     [
       'app/invalid-credential',
       'auth/certificate-fetch-failed',
+      'ERR_MODULE_NOT_FOUND',
       'grpc/permission-denied',
       'grpc/unauthenticated',
       'redacted',
