@@ -4,3 +4,9 @@ dist/
 .env
 .env.*
 !.env.example
+playwright-report/
+test-results/
+*-debug.log
+.firebase/
+.vercel/
+work/

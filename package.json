@@ -3,7 +3,44 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": {"dev": "vite --host 0.0.0.0", "build": "tsc -b && vite build", "preview": "vite preview --host 0.0.0.0"},
-  "dependencies": {"react": "^19.2.0", "react-dom": "^19.2.0", "lucide-react": "^0.468.0"},
-  "devDependencies": {"@types/react": "^19.2.0", "@types/react-dom": "^19.2.0", "@vitejs/plugin-react": "^5.0.0", "typescript": "~5.9.3", "vite": "^7.2.0"}
+  "scripts": {
+    "postinstall": "node scripts/ensure-jwks-compat.mjs",
+    "prebuild": "node scripts/ensure-jwks-compat.mjs --check",
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && tsc -p tsconfig.server.json && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "audit:runtime": "npm audit --omit=dev",
+    "test": "node --experimental-strip-types tests/model.test.ts && node --experimental-strip-types tests/statistics.test.ts && node --experimental-strip-types tests/release.test.ts",
+    "test:ui": "playwright test",
+    "test:artifact": "node tests/vercel-artifact.test.mjs",
+    "test:diagnostics": "node --experimental-strip-types tests/diagnostics.test.ts",
+    "test:preview-api": "node tests/preview-api-smoke.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-buddy-gym \"node --experimental-strip-types tests/rules.test.ts && node --experimental-strip-types tests/member-permissions.test.ts && node --experimental-strip-types tests/rules.test.ts docs/firestore-test-release.rules\"",
+    "format:check": "prettier --check src/**/*.ts src/**/*.tsx src/*.ts src/*.tsx server/*.ts api/*.ts tests/**/*.ts tests/*.ts *config*.ts",
+    "test:server": "firebase emulators:exec --only auth,firestore --project demo-buddy-gym \"node --experimental-strip-types tests/server.test.ts\"",
+    "test:integration": "firebase emulators:exec --config firebase.preview-test.json --only auth,firestore --project demo-buddy-gym \"playwright test -c playwright.integration.config.ts\""
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.56.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vercel/build-utils": "15.17.0",
+    "@vercel/node": "44.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "firebase-tools": "^14.22.0",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.0"
+  },
+  "engines": {
+    "node": "24.x"
+  }
 }

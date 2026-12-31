@@ -1,0 +1,70 @@
+name: Build and tests
+on:
+  pull_request:
+  push:
+    branches: [main, 'feature/**']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run audit:runtime
+      - run: npm run build
+      - run: npm run test:diagnostics
+      - run: npm run test:artifact
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vercel-artifact-runtime-report
+          path: work/vercel-artifact-report.json
+          retention-days: 7
+      - run: npm test
+      - run: npm run test:rules
+      - run: npm run test:server
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:ui
+      - run: npm run test:integration
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-diagnostics
+          path: |
+            test-results/
+            firestore-debug.log
+          retention-days: 7
+  preview-api:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/release-candidate-2027-01-01'
+    needs: checks
+    permissions:
+      contents: read
+      statuses: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run test:preview-api
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-api-result
+          path: work/preview-api-smoke.json
+          retention-days: 7
